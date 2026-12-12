@@ -1,0 +1,33 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+
+const agendamentosRouter = require('./routes/agendamentos');
+const configRouter = require('./routes/config');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.use('/api/agendamentos', agendamentosRouter);
+app.use('/api', configRouter);
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ erro: 'Erro interno do servidor.' });
+});
+
+// Exporta para o Vercel (serverless)
+module.exports = app;
+
+// Roda localmente apenas fora do Vercel
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`\n🐾 Servidor rodando em http://localhost:${PORT}`);
+    console.log(`   Admin: http://localhost:${PORT}/admin.html\n`);
+  });
+}

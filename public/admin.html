@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PetBanho — Painel</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="logo" href="/">🐾 PetBanho <small>Admin</small></a>
+    <nav><a href="/">← Site</a></nav>
+  </header>
+
+  <main class="container wide">
+    <h1>Agendamentos</h1>
+
+    <div class="card filtros">
+      <input type="date" id="filtro-data">
+      <select id="filtro-status">
+        <option value="">Todos os status</option>
+        <option value="pendente">Pendente</option>
+        <option value="confirmado">Confirmado</option>
+        <option value="concluido">Concluído</option>
+        <option value="cancelado">Cancelado</option>
+      </select>
+      <button id="btn-atualizar" class="btn-secundario">Atualizar</button>
+    </div>
+
+    <div id="resumo" class="resumo"></div>
+
+    <div class="card table-wrap">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Data/Hora</th><th>Pet</th><th>Tutor</th><th>Serviço</th>
+            <th>Valor</th><th>Status</th><th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="7" class="aviso">Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

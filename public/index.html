@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PetBanho — Agendamento</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="logo" href="/">🐾 PetBanho</a>
+    <nav><a href="/admin.html">Admin</a></nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Agende o banho & tosa do seu pet</h1>
+      <p>Escolha o serviço, a data e pronto. Você recebe a confirmação no WhatsApp. 🐶</p>
+    </section>
+
+    <form id="form" class="card">
+      <fieldset>
+        <legend><span>1</span> Escolha o serviço</legend>
+        <div id="servicos" class="servicos"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>2</span> Data e horário</legend>
+        <input type="date" id="data" required>
+        <div id="horarios" class="horarios"><p class="aviso">Escolha um serviço e uma data.</p></div>
+        <input type="hidden" id="hora">
+      </fieldset>
+
+      <fieldset>
+        <legend><span>3</span> Seus dados</legend>
+        <div class="grid2">
+          <input type="text" id="tutor" placeholder="Seu nome *" required>
+          <input type="tel" id="telefone" placeholder="WhatsApp (DDD + número) *" required>
+          <input type="text" id="pet" placeholder="Nome do pet *" required>
+          <select id="porte">
+            <option value="">Porte (opcional)</option>
+            <option value="pequeno">Pequeno</option>
+            <option value="medio">Médio</option>
+            <option value="grande">Grande</option>
+          </select>
+        </div>
+        <textarea id="observacoes" rows="2" placeholder="Observações (opcional)"></textarea>
+      </fieldset>
+
+      <button type="submit" class="btn-primario">Confirmar agendamento 💚</button>
+      <div id="msg"></div>
+    </form>
+  </main>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
