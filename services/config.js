@@ -16,14 +16,10 @@ module.exports = {
     { id: 'banho-noite-feliz', nome: 'Banho Noite Feliz', duracao: 90, preco: 110.00 },
 
     // ✂️ Banho e Tosa
-    { id: 'banho-tosa-pequeno-bravos', nome: 'Banho e Tosa Porte Pequeno (Cães Bravos)', duracao: 120, preco: 100.00 },
-    { id: 'banho-tosa-pequeno-trabalhosos', nome: 'Banho e Tosa Porte Pequeno (Mais Trabalhosos)', duracao: 120, preco: 115.00 },
     { id: 'banho-tosa-bebe', nome: 'Banho e Tosa Bebê', duracao: 120, preco: 120.00 },
     { id: 'banho-tosa-higienica', nome: 'Banho + Tosa Higiênica', duracao: 90, preco: 137.00 },
     { id: 'banho-tosa-reativo-pequeno', nome: 'Banho e Tosa Reativo Pequeno Porte', duracao: 120, preco: 150.00 },
     { id: 'banho-tosa-geral', nome: 'Banho e Tosa Geral', duracao: 120, preco: 168.00 },
-    { id: 'banho-tosa-domicilio-bairro', nome: 'Banho e Tosa a Domicílio (Bairro)', duracao: 120, preco: 130.14 },
-    { id: 'banho-tosa-domicilio-fiusa', nome: 'Banho e Tosa a Domicílio (Fiúsa)', duracao: 150, preco: 220.00 },
 
     // 🪒 Tosas Avulsas
     { id: 'tosa-higienica-pequeno', nome: 'Tosa Higiênica (Pequeno Porte)', duracao: 40, preco: 10.00 },
@@ -38,16 +34,9 @@ module.exports = {
     { id: 'hidratacao-promocao', nome: 'Hidratação Promoção', duracao: 40, preco: 25.00 },
     { id: 'hidratacao-premium', nome: 'Hidratação Premium', duracao: 45, preco: 50.00 },
     { id: 'retirada-pelo-morto', nome: 'Retirada de Pelo Morto', duracao: 60, preco: 50.00 },
-    { id: 'tratamento-smooth', nome: 'Tratamento Premium Smooth', duracao: 60, preco: 80.00 },
+    { id: 'tratamento-smooth', nome: 'Tratamento Premium Smooth', duracao: 60, preco: 80.00 }
 
-    // 🏨 Hotelzinho
-    { id: 'hotel', nome: 'Hotel (Diária)', duracao: 60, preco: 70.00 },
 
-    // 🌟 Adicional de Ozônio
-    { id: 'ozonio-pequeno', nome: 'Adicional Banho Ozônio (Pequeno Porte)', duracao: 0, preco: 15.00 },
-    { id: 'ozonio-pp', nome: 'Adicional Banho Ozônio (Porte PP)', duracao: 0, preco: 20.00 },
-    { id: 'ozonio-medio', nome: 'Adicional Banho Ozônio (Médio Porte)', duracao: 0, preco: 25.00 },
-    { id: 'ozonio-grande', nome: 'Adicional Banho Ozônio (Grande Porte)', duracao: 0, preco: 50.00 }
   ],
 
   // ⚠️ HORÁRIO DE FUNCIONAMENTO (Baseado no site antigo: 09:00 às 16:00)
