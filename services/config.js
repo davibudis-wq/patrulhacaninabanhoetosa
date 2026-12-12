@@ -1,5 +1,5 @@
 module.exports = {
-  // ⚠️ ALTERE AQUI OS SERVIÇOS, PREÇOS E DURAÇÃO (em minutos)
+  // ⚠️ SERVIÇOS, PREÇOS E DURAÇÃO (em minutos) EXTRAÍDOS DO SITE ANTIGO
   servicos: [
     // 🛁 Banhos
     { id: 'banho-porte-pequeno', nome: 'Banho Porte Pequeno', duracao: 60, preco: 60.00 },
@@ -43,20 +43,20 @@ module.exports = {
     // 🏨 Hotelzinho
     { id: 'hotel', nome: 'Hotel (Diária)', duracao: 60, preco: 70.00 },
 
-    // 🌟 Adicional de Ozônio (Para o backend conseguir calcular se for separado)
+    // 🌟 Adicional de Ozônio
     { id: 'ozonio-pequeno', nome: 'Adicional Banho Ozônio (Pequeno Porte)', duracao: 0, preco: 15.00 },
     { id: 'ozonio-pp', nome: 'Adicional Banho Ozônio (Porte PP)', duracao: 0, preco: 20.00 },
     { id: 'ozonio-medio', nome: 'Adicional Banho Ozônio (Médio Porte)', duracao: 0, preco: 25.00 },
     { id: 'ozonio-grande', nome: 'Adicional Banho Ozônio (Grande Porte)', duracao: 0, preco: 50.00 }
   ],
 
-  // ⚠️ ALTERE AQUI O HORÁRIO DE FUNCIONAMENTO (Baseado no seu HTML: 09:00 às 16:00)
+  // ⚠️ HORÁRIO DE FUNCIONAMENTO (Baseado no site antigo: 09:00 às 16:00)
   horarioFuncionamento: { 
     inicio: '09:00', 
-    fim: '18:00', 
-    intervaloMin: 60 // De 1 em 1 hora, como no seu HTML
+    fim: '16:00', 
+    intervaloMin: 60 // De 1 em 1 hora
   },
 
-  // ⚠️ ALTERE AQUI OS DIAS QUE ABRE (0 = Domingo, 1 = Segunda ... 6 = Sábado)
+  // ⚠️ DIAS QUE ABRE (0 = Domingo, 1 = Segunda ... 6 = Sábado)
   diasFuncionamento: [1, 2, 3, 4, 5, 6] 
 };
