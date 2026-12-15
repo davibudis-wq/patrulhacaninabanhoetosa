@@ -3,26 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Banho e Tosa — Agendamento</title>
+  <title>Banho e Tosa — Agendamento Online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+
+  <!-- TOPO -->
   <header class="topo">
-    <a class="logo" href="/">🐾 Banho e Tosa</a>
-    <nav><a href="/admin.html">Admin</a></nav>
+    <a class="logo" href="/">
+      <span class="logo-icon">🐾</span>
+      <span>Banho e Tosa</span>
+    </a>
+    <nav>
+      <a href="/admin.html" class="btn-admin-nav">Painel Admin</a>
+    </nav>
   </header>
 
   <main class="container">
+
+    <!-- HERO -->
     <section class="hero">
-      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRCe8Gz02TKTYqVIwSw8mRRjy46aOlJQc-grgzdXVp7Mg&s=10" 
-           alt="Mascote Banho e Tosa" 
-           class="hero-img">
-      <h1>Agende o banho & tosa do seu pet</h1>
-      <p>Escolha o serviço, a data e pronto. Envie a confirmação direto no WhatsApp. 🐶</p>
+      <div class="hero-card">
+        <span class="hero-badge">✨ Estética Animal & Cuidado VIP</span>
+        <div class="hero-img-wrap">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRCe8Gz02TKTYqVIwSw8mRRjy46aOlJQc-grgzdXVp7Mg&s=10" 
+               alt="Mascote Banho e Tosa" 
+               class="hero-img">
+        </div>
+        <h1>Agende o banho & tosa do seu pet</h1>
+        <p>Escolha o serviço, a data e pronto. Envie a confirmação direto no WhatsApp em segundos. 🐶</p>
+
+        <div class="hero-tags">
+          <span>🛁 Produtos hipoalergênicos</span>
+          <span>✂️ Profissionais dedicados</span>
+          <span>📲 Confirmação rápida</span>
+        </div>
+      </div>
     </section>
 
-    <form id="form" class="card">
-      <fieldset>
+    <!-- FORMULÁRIO DE AGENDAMENTO -->
+    <form id="form" class="card form-card">
+
+      <fieldset class="step-block">
         <legend><span>1</span> Escolha o serviço</legend>
         <p class="aviso-analise">
           ⚠️ Os valores exibidos são <strong>a partir de</strong> e o valor final é <strong>confirmado após a análise do pet</strong>.
@@ -30,43 +55,69 @@
         <div id="servicos" class="servicos"></div>
       </fieldset>
 
-      <fieldset>
+      <fieldset class="step-block">
         <legend><span>2</span> Data e horário</legend>
-        <input type="date" id="data" required>
-        <div id="horarios" class="horarios">
-          <p class="aviso">Escolha um serviço e uma data.</p>
+        <div class="form-group">
+          <label for="data">Selecione o dia</label>
+          <input type="date" id="data" required>
+        </div>
+        <div class="horarios-wrap">
+          <label>Horários disponíveis</label>
+          <div id="horarios" class="horarios">
+            <p class="aviso">Escolha um serviço e uma data para ver os horários.</p>
+          </div>
         </div>
         <input type="hidden" id="hora">
       </fieldset>
 
-      <fieldset>
+      <fieldset class="step-block">
         <legend><span>3</span> Seus dados</legend>
         <div class="grid2">
-          <input type="text" id="tutor" placeholder="Seu nome *" required>
-          <input type="tel" id="telefone" placeholder="WhatsApp (DDD + número) *" required>
-          <input type="text" id="pet" placeholder="Nome do pet *" required>
-          <select id="porte">
-            <option value="">Porte (opcional)</option>
-            <option value="pequeno">Pequeno</option>
-            <option value="medio">Médio</option>
-            <option value="grande">Grande</option>
-          </select>
+          <div class="form-group">
+            <label for="tutor">Seu nome *</label>
+            <input type="text" id="tutor" placeholder="Nome completo" required>
+          </div>
+          <div class="form-group">
+            <label for="telefone">WhatsApp *</label>
+            <input type="tel" id="telefone" placeholder="(16) 99999-9999" required>
+          </div>
+          <div class="form-group">
+            <label for="pet">Nome do pet *</label>
+            <input type="text" id="pet" placeholder="Ex: Thor, Mel, Bob..." required>
+          </div>
+          <div class="form-group">
+            <label for="porte">Porte do pet</label>
+            <select id="porte">
+              <option value="">Porte (opcional)</option>
+              <option value="pequeno">Pequeno</option>
+              <option value="medio">Médio</option>
+              <option value="grande">Grande</option>
+            </select>
+          </div>
         </div>
-        <textarea id="observacoes" rows="2" placeholder="Observações (opcional)"></textarea>
+        <div class="form-group">
+          <label for="observacoes">Observações (opcional)</label>
+          <textarea id="observacoes" rows="2" placeholder="Ex: pet reativo, pelagem com nós, preferências..."></textarea>
+        </div>
       </fieldset>
 
-      <button type="submit" class="btn-primario">Confirmar agendamento 💚</button>
+      <button type="submit" class="btn-primario">
+        <span>Confirmar agendamento</span>
+        <span>💚</span>
+      </button>
+
       <div id="msg"></div>
     </form>
+
   </main>
 
-  <!-- RODAPÉ / CRÉDITOS FIXO -->
+  <!-- RODAPÉ -->
   <footer class="rodape-credito">
     <p>© 2026 Banho e Tosa — Todos os direitos reservados.</p>
     <div class="credito-dev">
       <span>Desenvolvido por</span>
-      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px;">
-        <img src="/imgs/logo.png" alt="Logo" style="height:26px; object-fit:contain;" onerror="this.style.display='none'">
+      <div class="credito-linha">
+        <img src="/imgs/logo.png" alt="Logo" onerror="this.style.display='none'">
         <strong>Seu Nome / Sua Agência</strong>
       </div>
     </div>
