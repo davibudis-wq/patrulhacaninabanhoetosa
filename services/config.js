@@ -1,48 +1,30 @@
 module.exports = {
-  // ⚠️ SERVIÇOS, PREÇOS E DURAÇÃO (em minutos) EXTRAÍDOS DO SITE ANTIGO
+  // ⚠️ SERVIÇOS, PREÇOS E DURAÇÃO (em minutos)
   servicos: [
     // 🛁 Banhos
-    { id: 'banho-porte-pequeno', nome: 'Banho Porte Pequeno', duracao: 60, preco: 60.00 },
-    { id: 'banho-porte-medio', nome: 'Banho Porte Médio', duracao: 90, preco: 120.00 },
-    { id: 'banho-porte-grande', nome: 'Banho Porte Grande', duracao: 120, preco: 180.00 },
-    { id: 'banho-taxi-dog', nome: 'Banho + Táxi Dog', duracao: 90, preco: 60.00 },
-    { id: 'banho-spitz', nome: 'Banho Spitz', duracao: 90, preco: 70.00 },
-    { id: 'banho-rottweiler', nome: 'Banho Rottweiler', duracao: 90, preco: 120.00 },
-    { id: 'banho-geral', nome: 'Banho (Geral)', duracao: 60, preco: 123.75 },
-    { id: 'banho-gato', nome: 'Banho Gato', duracao: 90, preco: 130.00 },
+    { id: 'banho-porte-pequeno', nome: 'Banho Porte Pequeno (A partir de R$ 60)', duracao: 60, preco: 60.00 },
+    { id: 'banho-porte-medio', nome: 'Banho Porte Médio (A partir de R$ 120)', duracao: 90, preco: 120.00 },
+    { id: 'banho-porte-grande', nome: 'Banho Porte Grande (A partir de R$ 180)', duracao: 120, preco: 180.00 },
+    { id: 'banho-gato', nome: 'Banho Gato (A partir de R$ 130)', duracao: 90, preco: 130.00 },
 
-    // 🌟 Banhos Temáticos
-    { id: 'banho-estrela-guia', nome: 'Banho Estrela Guia', duracao: 90, preco: 85.00 },
-    { id: 'banho-noite-feliz', nome: 'Banho Noite Feliz', duracao: 90, preco: 110.00 },
 
     // ✂️ Banho e Tosa
-    { id: 'banho-tosa-bebe', nome: 'Banho e Tosa Bebê', duracao: 120, preco: 120.00 },
-    { id: 'banho-tosa-higienica', nome: 'Banho + Tosa Higiênica', duracao: 90, preco: 137.00 },
-    { id: 'banho-tosa-reativo-pequeno', nome: 'Banho e Tosa Reativo Pequeno Porte', duracao: 120, preco: 150.00 },
-    { id: 'banho-tosa-geral', nome: 'Banho e Tosa Geral', duracao: 120, preco: 168.00 },
+    { id: 'banho-tosa-higienica-pequeno', nome: 'Banho e Tosa Higiênica Pequeno Porte (A partir de R$ 60)', duracao: 60, preco: 60.00 },
+    { id: 'banho-tosa-pequeno', nome: 'Banho e Tosa Pequeno Porte (A partir de R$ 100)', duracao: 90, preco: 100.00 },
+    { id: 'banho-tosa-medio', nome: 'Banho e Tosa Porte Médio (A partir de R$ 150)', duracao: 120, preco: 170.00 },
+    { id: 'banho-tosa-grande', nome: 'Banho e Tosa Porte Grande (A partir de R$ 180)', duracao: 120, preco: 230.00 },
 
-    // 🪒 Tosas Avulsas
-    { id: 'tosa-higienica-pequeno', nome: 'Tosa Higiênica (Pequeno Porte)', duracao: 40, preco: 10.00 },
-    { id: 'tosa-patinha-poodle', nome: 'Tosa Patinha Poodle', duracao: 30, preco: 10.00 },
-    { id: 'tosa-higienica-2', nome: 'Tosa Higiênica 2', duracao: 45, preco: 15.00 },
-
-    // ✨ Hidratação, Unhas & Cuidados
-    { id: 'escovacao-dentaria', nome: 'Escovação Dentária', duracao: 20, preco: 10.00 },
-    { id: 'corte-unhas-pequeno', nome: 'Corte de Unhas (Pequeno Porte)', duracao: 20, preco: 10.00 },
-    { id: 'corte-unhas-medio', nome: 'Corte de Unhas (Médio Porte)', duracao: 20, preco: 20.00 },
-    { id: 'corte-unhas-grande', nome: 'Corte de Unha (Grande Porte)', duracao: 30, preco: 25.00 },
-    { id: 'hidratacao-promocao', nome: 'Hidratação Promoção', duracao: 40, preco: 25.00 },
-    { id: 'hidratacao-premium', nome: 'Hidratação Premium', duracao: 45, preco: 50.00 },
-    { id: 'retirada-pelo-morto', nome: 'Retirada de Pelo Morto', duracao: 60, preco: 50.00 },
-    { id: 'tratamento-smooth', nome: 'Tratamento Premium Smooth', duracao: 60, preco: 80.00 }
-
-
+    // ✨ Hidratação, Unhas & Cuidados (TODOS A partir de)
+    { id: 'escovacao-dentaria', nome: 'Escovação Dentária (A partir de R$ 10)', duracao: 20, preco: 10.00 },
+    { id: 'corte-unhas-pequeno', nome: 'Corte de Unhas Pequeno Porte (A partir de R$ 10)', duracao: 20, preco: 10.00 },
+    { id: 'corte-unhas-medio', nome: 'Corte de Unhas Médio Porte (A partir de R$ 20)', duracao: 20, preco: 20.00 },
+    { id: 'corte-unhas-grande', nome: 'Corte de Unha Grande Porte (A partir de R$ 25)', duracao: 30, preco: 25.00 },
   ],
 
-  // ⚠️ HORÁRIO DE FUNCIONAMENTO (Baseado no site antigo: 09:00 às 16:00)
+  // ⚠️ HORÁRIO DE FUNCIONAMENTO
   horarioFuncionamento: { 
     inicio: '09:00', 
-    fim: '16:00', 
+    fim: '17:00', 
     intervaloMin: 60 // De 1 em 1 hora
   },
 
