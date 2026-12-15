@@ -3,19 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PetBanho — Agendamento</title>
+  <title>Banho e Tosa — Agendamento</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <header class="topo">
-    <a class="logo" href="/">🐾 PetBanho</a>
+    <a class="logo" href="/">🐾 Banho e Tosa</a>
     <nav><a href="/admin.html">Admin</a></nav>
   </header>
 
   <main class="container">
     <section class="hero">
+      <!-- IMAGEM PRINCIPAL DO SITE -->
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRCe8Gz02TKTYqVIwSw8mRRjy46aOlJQc-grgzdXVp7Mg&s=10" 
+           alt="Mascote Banho e Tosa" 
+           class="hero-img">
       <h1>Agende o banho & tosa do seu pet</h1>
-      <p>Escolha o serviço, a data e pronto. Você recebe a confirmação no WhatsApp. 🐶</p>
+      <p>Escolha o serviço, a data e pronto. Envie a confirmação direto no WhatsApp. 🐶</p>
     </section>
 
     <form id="form" class="card">
@@ -51,6 +55,18 @@
       <div id="msg"></div>
     </form>
   </main>
+
+  <!-- RODAPÉ / CRÉDITOS FIXO -->
+  <footer class="rodape-credito">
+    <p>© 2026 Banho e Tosa — Todos os direitos reservados.</p>
+    <div class="credito-dev">
+      <span>Desenvolvido por</span>
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px;">
+        <img src="/imgs/logo.png" alt="Logo" style="height:26px; object-fit:contain;" onerror="this.style.display='none'">
+        <strong>Seu Nome / Sua Agência</strong>
+      </div>
+    </div>
+  </footer>
 
   <script src="/js/app.js"></script>
 </body>
