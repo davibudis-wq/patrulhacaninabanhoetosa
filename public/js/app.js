@@ -1,6 +1,9 @@
 const $ = (s) => document.querySelector(s);
 let servicos = [], servicoId = null;
 
+// ⚠️ ALTERE AQUI O NÚMERO DO WHATSAPP DA LOJA (55 + DDD + número)
+const WHATSAPP_LOJA = "5516988300194";
+
 function hojeISO() {
   const d = new Date();
   const off = d.getTimezoneOffset() * 60000;
@@ -107,14 +110,37 @@ async function enviar(e) {
 
     const ag = j.agendamento;
     const dataFmt = ag.data.split('-').reverse().join('/');
-    mostrar(
-      `✅ Agendamento recebido!<br>
-       <strong>${ag.servico}</strong> — ${ag.pet}<br>
-       📅 ${dataFmt} às ${ag.hora}<br>
-       💰 ${brl(ag.preco)}<br>
-       <em>Enviamos a confirmação no WhatsApp.</em>`,
-      'sucesso'
-    );
+
+    // Texto pronto para o WhatsApp
+    const textoZap =
+`Olá! Acabei de fazer um agendamento pelo site 🐾
+
+🐶 *Pet:* ${ag.pet}${ag.porte ? ` (${ag.porte})` : ''}
+🛁 *Serviço:* ${ag.servico}
+📅 *Data:* ${dataFmt}
+🕐 *Horário:* ${ag.hora}
+💰 *Valor:* ${brl(ag.preco)}
+👤 *Tutor:* ${ag.tutor}
+📱 *Telefone:* ${ag.telefone}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}`;
+
+    const linkZap = `https://wa.me/${WHATSAPP_LOJA}?text=${encodeURIComponent(textoZap)}`;
+
+    msg.className = 'sucesso';
+    msg.innerHTML = `
+      <p style="font-size:1.05rem; margin-bottom:10px;">
+        ✅ <strong>Agendamento recebido!</strong> Envie a mensagem abaixo no WhatsApp:
+      </p>
+      <div class="zap-preview">${textoZap.replace(/\n/g, '<br>')}</div>
+      <a href="${linkZap}" target="_blank" class="btn-zap-enviar">
+        📲 Abrir WhatsApp e Enviar Mensagem
+      </a>
+      <p style="font-size:0.85rem; color:#166534; margin-top:8px;">
+        Se o WhatsApp não abrir sozinho, clique no botão verde acima.
+      </p>
+    `;
+
+    setTimeout(() => window.open(linkZap, '_blank'), 400);
+
     e.target.reset();
     servicoId = null;
     $('#hora').value = '';
