@@ -9,11 +9,34 @@ function hojeISO() {
   const off = d.getTimezoneOffset() * 60000;
   return new Date(d - off).toISOString().slice(0, 10);
 }
-const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+function formatarPreco(preco) {
+  if (isNaN(Number(preco))) return preco || 'Sob consulta';
+  return 'A partir de ' + brl(preco);
+}
+
+// Agrupa automaticamente se o config.js não tiver a propriedade "categoria"
+function categorizar(s) {
+  if (s.categoria) return s.categoria;
+  const nome = (s.nome || '').toLowerCase();
+  const id = (s.id || '').toLowerCase();
+
+  if (id.includes('tosa') || nome.includes('tosa')) return 'Banho e Tosa';
+  if (id.includes('banho') || nome.includes('banho')) return 'Banhos';
+  return 'Cortes & Cuidados';
+}
 
 async function init() {
   try {
-    servicos = await (await fetch('/api/servicos')).json();
+    let lista = await (await fetch('/api/servicos')).json();
+
+    // Garante que Táxi Dog não apareça, mesmo se ainda estiver no config.js
+    servicos = lista.filter(s => {
+      const txt = ((s.id || '') + ' ' + (s.nome || '')).toLowerCase();
+      return !txt.includes('taxi') && !txt.includes('táxi');
+    });
   } catch (e) {
     $('#servicos').innerHTML = '<p class="aviso">Erro ao carregar serviços.</p>';
     return;
@@ -35,15 +58,43 @@ async function init() {
 }
 
 function renderServicos() {
-  $('#servicos').innerHTML = servicos.map(s => `
-    <label class="servico-card">
-      <input type="radio" name="servico" value="${s.id}">
-      <div class="sc-top">
-        <strong>${s.nome}</strong>
-        <span class="preco">${brl(s.preco)}</span>
+  const grupos = {};
+  servicos.forEach(s => {
+    const cat = categorizar(s);
+    if (!grupos[cat]) grupos[cat] = [];
+    grupos[cat].push(s);
+  });
+
+  const ordem = ['Banhos', 'Banho e Tosa', 'Cortes & Cuidados'];
+  const categorias = Object.keys(grupos).sort((a, b) => {
+    const ia = ordem.indexOf(a);
+    const ib = ordem.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  const icones = {
+    'Banhos': '🛁',
+    'Banho e Tosa': '✂️',
+    'Cortes & Cuidados': '🐾'
+  };
+
+  $('#servicos').innerHTML = categorias.map(cat => `
+    <div class="categoria-grupo">
+      <h4 class="categoria-titulo">${icones[cat] || '✨'} ${cat}</h4>
+      <div class="servicos-grid">
+        ${grupos[cat].map(s => `
+          <label class="servico-card">
+            <input type="radio" name="servico" value="${s.id}">
+            <div class="sc-top">
+              <strong>${s.nome}</strong>
+              <span class="preco">${formatarPreco(s.preco)}</span>
+            </div>
+            <span class="dur">⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
+            <span class="nota-analise">* Valor final confirmado após análise do pet</span>
+          </label>
+        `).join('')}
       </div>
-      <span class="dur">⏱ ${s.duracao} min</span>
-    </label>
+    </div>
   `).join('');
 }
 
@@ -110,8 +161,10 @@ async function enviar(e) {
 
     const ag = j.agendamento;
     const dataFmt = ag.data.split('-').reverse().join('/');
+    const precoTexto = isNaN(Number(ag.preco))
+      ? ag.preco
+      : `A partir de ${brl(ag.preco)} (confirmado após análise do pet)`;
 
-    // Texto pronto para o WhatsApp
     const textoZap =
 `Olá! Acabei de fazer um agendamento pelo site 🐾
 
@@ -119,7 +172,7 @@ async function enviar(e) {
 🛁 *Serviço:* ${ag.servico}
 📅 *Data:* ${dataFmt}
 🕐 *Horário:* ${ag.hora}
-💰 *Valor:* ${brl(ag.preco)}
+💰 *Valor:* ${precoTexto}
 👤 *Tutor:* ${ag.tutor}
 📱 *Telefone:* ${ag.telefone}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}`;
 
@@ -135,7 +188,7 @@ async function enviar(e) {
         📲 Abrir WhatsApp e Enviar Mensagem
       </a>
       <p style="font-size:0.85rem; color:#166534; margin-top:8px;">
-        Se o WhatsApp não abrir sozinho, clique no botão verde acima.
+        * O valor final será confirmado após a análise do pet.
       </p>
     `;
 
