@@ -47,16 +47,39 @@ legend{font-weight:700; font-size:1rem; margin-bottom:16px; display:flex; align-
 legend span{background:var(--primaria); color:#fff; width:26px; height:26px; border-radius:50%;
   display:grid; place-items:center; font-size:.85rem;}
 
-.servicos{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-.servico-card{border:2px solid var(--borda); border-radius:12px; padding:14px 16px;
-  cursor:pointer; transition:.15s; display:block;}
+/* AVISO DE ANÁLISE */
+.aviso-analise{
+  background:#fffbeb; border:1px solid #fde68a; color:#92400e;
+  padding:10px 14px; border-radius:10px; font-size:.85rem; margin-bottom:18px;
+}
+
+/* CATEGORIAS DE SERVIÇOS */
+.servicos{display:block;}
+.categoria-grupo{margin-bottom:22px;}
+.categoria-grupo:last-child{margin-bottom:0;}
+.categoria-titulo{
+  font-size:.95rem; font-weight:700; color:var(--primaria-escura);
+  margin-bottom:10px; padding-bottom:6px;
+  border-bottom:1px solid var(--borda);
+}
+.servicos-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:12px;
+}
+
+.servico-card{
+  border:2px solid var(--borda); border-radius:12px; padding:14px 16px;
+  cursor:pointer; transition:.15s; display:block;
+}
 .servico-card:hover{border-color:#99f6e4; background:#f0fdfa}
 .servico-card input{display:none}
 .servico-card:has(input:checked){border-color:var(--primaria); background:#f0fdfa}
-.sc-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+.sc-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap}
 .sc-top strong{font-size:.92rem}
-.preco{color:var(--primaria-escura); font-weight:700; font-size:.9rem; white-space:nowrap}
-.dur{font-size:.78rem; color:var(--muted)}
+.preco{color:var(--primaria-escura); font-weight:700; font-size:.88rem; white-space:nowrap}
+.dur{font-size:.78rem; color:var(--muted); display:block; margin-top:2px}
+.nota-analise{
+  font-size:.72rem; color:#b45309; display:block; margin-top:6px; font-style:italic;
+}
 
 input, select, textarea{
   width:100%; padding:12px 14px; border:1.5px solid var(--borda);
@@ -91,7 +114,7 @@ textarea{margin-top:12px; resize:vertical}
 #msg.sucesso{background:#f0fdf4; color:#166534; padding:16px; border:1px solid #bbf7d0}
 #msg.erro{background:#fef2f2; color:#b91c1c; padding:16px; border:1px solid #fecaca}
 
-/* Caixa de prévia do WhatsApp + botão verde */
+/* PRÉVIA WHATSAPP + BOTÃO VERDE */
 .zap-preview{
   background:#fff; border:1px dashed #16a34a; border-radius:10px;
   padding:14px; text-align:left; font-size:.92rem; line-height:1.5;
@@ -105,7 +128,7 @@ textarea{margin-top:12px; resize:vertical}
 }
 .btn-zap-enviar:hover{background:#1ebe5d}
 
-/* Painel Admin */
+/* PAINEL ADMIN */
 .filtros{display:flex; gap:12px; flex-wrap:wrap; align-items:center; padding:20px}
 .filtros input, .filtros select{width:auto; flex:1; min-width:160px}
 
@@ -135,7 +158,7 @@ textarea{margin-top:12px; resize:vertical}
   cursor:pointer; font-size:.9rem; margin-right:4px; transition:.15s;}
 .acoes button:hover{background:var(--primaria); color:#fff}
 
-/* Rodapé fixo no final */
+/* RODAPÉ FIXO */
 .rodape-credito{
   margin-top:auto;
   text-align:center;
@@ -152,7 +175,7 @@ textarea{margin-top:12px; resize:vertical}
 .credito-dev strong{color:var(--primaria-escura); font-size:.92rem}
 
 @media (max-width:600px){
-  .servicos, .grid2{grid-template-columns:1fr}
+  .servicos-grid, .grid2{grid-template-columns:1fr}
   .hero h1{font-size:1.5rem}
   .hero-img{width:110px; height:110px}
   .container{padding:20px 16px 40px}
