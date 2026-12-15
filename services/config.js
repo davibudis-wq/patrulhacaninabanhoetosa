@@ -11,8 +11,8 @@ module.exports = {
     // ✂️ Banho e Tosa
     { id: 'banho-tosa-higienica-pequeno', nome: 'Banho e Tosa Higiênica Pequeno Porte (A partir de R$ 60)', duracao: 60, preco: 60.00 },
     { id: 'banho-tosa-pequeno', nome: 'Banho e Tosa Pequeno Porte (A partir de R$ 100)', duracao: 90, preco: 100.00 },
-    { id: 'banho-tosa-medio', nome: 'Banho e Tosa Porte Médio (A partir de R$ 150)', duracao: 120, preco: 170.00 },
-    { id: 'banho-tosa-grande', nome: 'Banho e Tosa Porte Grande (A partir de R$ 180)', duracao: 120, preco: 230.00 },
+    { id: 'banho-tosa-medio', nome: 'Banho e Tosa Porte Médio (A partir de R$ 170)', duracao: 120, preco: 170.00 },
+    { id: 'banho-tosa-grande', nome: 'Banho e Tosa Porte Grande (A partir de R$ 230)', duracao: 120, preco: 230.00 },
 
     // ✨ Hidratação, Unhas & Cuidados (TODOS A partir de)
     { id: 'escovacao-dentaria', nome: 'Escovação Dentária (A partir de R$ 10)', duracao: 20, preco: 10.00 },
