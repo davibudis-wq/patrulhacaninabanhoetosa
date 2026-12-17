@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 
+const { router: authRouter } = require('./routes/auth');
 const agendamentosRouter = require('./routes/agendamentos');
 const configRouter = require('./routes/config');
 
@@ -12,6 +13,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.use('/api/auth', authRouter);
 app.use('/api/agendamentos', agendamentosRouter);
 app.use('/api', configRouter);
 
@@ -20,10 +22,8 @@ app.use((err, req, res, next) => {
   res.status(500).json({ erro: 'Erro interno do servidor.' });
 });
 
-// Exporta para o Vercel (serverless)
 module.exports = app;
 
-// Roda localmente apenas fora do Vercel
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {
