@@ -617,3 +617,30 @@ textarea{margin-top:2px; resize:vertical; min-height:70px}
   .categorias-tabs{gap:8px}
   .cat-tab{flex:1 1 auto; text-align:center; padding:10px 14px; font-size:.82rem}
 }
+/* ===== ESSENCIAL: ESCONDER REALMENTE ===== */
+.hidden{
+  display: none !important;
+}
+
+/* ===== TELA DE LOGIN ===== */
+.login-wrapper{
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+.login-card{
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px;
+}
+.status-msg.erro{
+  background:#fef2f2;
+  color:#b91c1c;
+  padding:10px 14px;
+  border:1px solid #fecaca;
+  border-radius:10px;
+  font-size:.86rem;
+}
