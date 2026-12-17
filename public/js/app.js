@@ -1,5 +1,6 @@
 const $ = (s) => document.querySelector(s);
 let servicos = [], servicoId = null;
+let categoriaAtiva = null;
 
 // ⚠️ ALTERE AQUI O NÚMERO DO WHATSAPP DA LOJA (55 + DDD + número)
 const WHATSAPP_LOJA = "5516988300194";
@@ -17,7 +18,6 @@ function formatarPreco(preco) {
   return 'A partir de ' + brl(preco);
 }
 
-// Agrupa automaticamente se o config.js não tiver a propriedade "categoria"
 function categorizar(s) {
   if (s.categoria) return s.categoria;
   const nome = (s.nome || '').toLowerCase();
@@ -32,7 +32,7 @@ async function init() {
   try {
     let lista = await (await fetch('/api/servicos')).json();
 
-    // Garante que Táxi Dog não apareça, mesmo se ainda estiver no config.js
+    // Remove Táxi Dog caso ainda exista no config
     servicos = lista.filter(s => {
       const txt = ((s.id || '') + ' ' + (s.nome || '')).toLowerCase();
       return !txt.includes('taxi') && !txt.includes('táxi');
@@ -41,6 +41,7 @@ async function init() {
     $('#servicos').innerHTML = '<p class="aviso">Erro ao carregar serviços.</p>';
     return;
   }
+
   renderServicos();
 
   const dataEl = $('#data');
@@ -49,6 +50,8 @@ async function init() {
   dataEl.addEventListener('change', carregarHorarios);
 
   $('#form').addEventListener('submit', enviar);
+
+  // Delegação de evento: funciona mesmo trocando de aba
   $('#servicos').addEventListener('change', (e) => {
     if (e.target.name === 'servico') {
       servicoId = e.target.value;
@@ -72,30 +75,72 @@ function renderServicos() {
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
 
+  if (!categorias.length) {
+    $('#servicos').innerHTML = '<p class="aviso">Nenhum serviço disponível.</p>';
+    return;
+  }
+
+  // Define a primeira categoria como ativa
+  if (!categoriaAtiva || !grupos[categoriaAtiva]) {
+    categoriaAtiva = categorias[0];
+  }
+
   const icones = {
     'Banhos': '🛁',
     'Banho e Tosa': '✂️',
     'Cortes & Cuidados': '🐾'
   };
 
-  $('#servicos').innerHTML = categorias.map(cat => `
-    <div class="categoria-grupo">
-      <h4 class="categoria-titulo">${icones[cat] || '✨'} ${cat}</h4>
-      <div class="servicos-grid">
-        ${grupos[cat].map(s => `
-          <label class="servico-card">
-            <input type="radio" name="servico" value="${s.id}">
-            <div class="sc-top">
-              <strong>${s.nome}</strong>
-              <span class="preco">${formatarPreco(s.preco)}</span>
-            </div>
-            <span class="dur">⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
-            <span class="nota-analise">* Valor final confirmado após análise do pet</span>
-          </label>
-        `).join('')}
-      </div>
+  // Monta os botões das abas + área de conteúdo
+  $('#servicos').innerHTML = `
+    <div class="categorias-tabs">
+      ${categorias.map(cat => `
+        <button type="button"
+                class="cat-tab ${cat === categoriaAtiva ? 'active' : ''}"
+                data-cat="${cat}">
+          ${icones[cat] || '✨'} ${cat}
+        </button>
+      `).join('')}
     </div>
-  `).join('');
+    <div id="servicos-conteudo" class="categoria-conteudo"></div>
+  `;
+
+  renderCategoriaAtiva(grupos);
+
+  // Clique nas abas
+  $('#servicos').querySelectorAll('.cat-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      categoriaAtiva = btn.dataset.cat;
+
+      $('#servicos').querySelectorAll('.cat-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.cat === categoriaAtiva);
+      });
+
+      renderCategoriaAtiva(grupos);
+    });
+  });
+}
+
+function renderCategoriaAtiva(grupos) {
+  const lista = grupos[categoriaAtiva] || [];
+  const conteudo = $('#servicos-conteudo');
+  if (!conteudo) return;
+
+  conteudo.innerHTML = `
+    <div class="servicos-grid">
+      ${lista.map(s => `
+        <label class="servico-card ${servicoId === s.id ? 'selecionado' : ''}">
+          <input type="radio" name="servico" value="${s.id}" ${servicoId === s.id ? 'checked' : ''}>
+          <div class="sc-top">
+            <strong>${s.nome}</strong>
+            <span class="preco">${formatarPreco(s.preco)}</span>
+          </div>
+          <span class="dur">⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
+          <span class="nota-analise">* Valor final confirmado após análise do pet</span>
+        </label>
+      `).join('')}
+    </div>
+  `;
 }
 
 async function carregarHorarios() {
@@ -199,6 +244,9 @@ async function enviar(e) {
     $('#hora').value = '';
     $('#horarios').innerHTML = '<p class="aviso">Escolha um serviço e uma data.</p>';
     $('#data').value = hojeISO();
+
+    // Recarrega a aba atual para limpar o check
+    renderServicos();
   } catch (err) {
     mostrar(err.message, 'erro');
   } finally {
