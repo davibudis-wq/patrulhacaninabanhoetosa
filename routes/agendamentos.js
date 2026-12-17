@@ -7,17 +7,9 @@ const storage = require('../services/storage');
 const agenda = require('../services/agenda');
 const whatsapp = require('../services/whatsapp');
 const calendar = require('../services/calendar');
+const { autenticarAdmin } = require('./auth');
 
-router.get('/', async (req, res) => {
-  const lista = await storage.ler();
-  const { data, status } = req.query;
-  let f = Array.isArray(lista) ? lista : [];
-  if (data) f = f.filter(a => a.data === data);
-  if (status) f = f.filter(a => a.status === status);
-  f.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
-  res.json(f);
-});
-
+// ---------- HORÁRIOS DISPONÍVEIS (PÚBLICO — usado pelo site do cliente) ----------
 router.get('/horarios', async (req, res) => {
   const { data, servicoId } = req.query;
   if (!data || !servicoId) {
@@ -37,6 +29,7 @@ router.get('/horarios', async (req, res) => {
   });
 });
 
+// ---------- CRIAR AGENDAMENTO (PÚBLICO — usado pelo site e pelo admin manual) ----------
 router.post('/', async (req, res) => {
   const { servicoId, data, hora, tutor, telefone, pet, porte, observacoes } = req.body || {};
 
@@ -100,7 +93,19 @@ router.post('/', async (req, res) => {
   res.status(201).json({ agendamento: ag, whatsapp: notificacao });
 });
 
-router.patch('/:id', async (req, res) => {
+// ---------- LISTAR TODOS (PROTEGIDO — só admin) ----------
+router.get('/', autenticarAdmin, async (req, res) => {
+  const lista = await storage.ler();
+  const { data, status } = req.query;
+  let f = Array.isArray(lista) ? lista : [];
+  if (data) f = f.filter(a => a.data === data);
+  if (status) f = f.filter(a => a.status === status);
+  f.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  res.json(f);
+});
+
+// ---------- ATUALIZAR STATUS (PROTEGIDO) ----------
+router.patch('/:id', autenticarAdmin, async (req, res) => {
   const { id } = req.params;
   const { status } = req.body || {};
   const permitidos = ['pendente', 'confirmado', 'concluido', 'cancelado'];
@@ -128,7 +133,8 @@ router.patch('/:id', async (req, res) => {
   res.json(r.ag);
 });
 
-router.post('/:id/notificar', async (req, res) => {
+// ---------- REENVIAR WHATSAPP (PROTEGIDO) ----------
+router.post('/:id/notificar', autenticarAdmin, async (req, res) => {
   const lista = await storage.ler();
   const ag = lista.find(a => String(a.id) === String(req.params.id));
   if (!ag) return res.status(404).json({ erro: 'Agendamento não encontrado.' });
@@ -140,7 +146,8 @@ router.post('/:id/notificar', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+// ---------- EXCLUIR 1 AGENDAMENTO (PROTEGIDO) ----------
+router.delete('/:id', autenticarAdmin, async (req, res) => {
   const r = await storage.comLock(async () => {
     const lista = await storage.ler();
     const i = lista.findIndex(a => String(a.id) === String(req.params.id));
