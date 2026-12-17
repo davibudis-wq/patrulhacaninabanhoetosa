@@ -14,6 +14,19 @@ const fmtData = (d) => {
   return `${dia}/${m}/${a}`;
 };
 
+function formatarMarcadoEm(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '-';
+  return d.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
 function hojeISO() {
   const d = new Date();
   const off = d.getTimezoneOffset() * 60000;
@@ -34,7 +47,7 @@ $$('.admin-tab').forEach(btn => {
   });
 });
 
-/* ===== CARREGAR SERVIÇOS (para selects) ===== */
+/* ===== CARREGAR SERVIÇOS ===== */
 async function carregarServicos() {
   try {
     servicosCache = await (await fetch('/api/servicos')).json();
@@ -43,7 +56,6 @@ async function carregarServicos() {
   }
 
   const options = servicosCache.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
-
   if ($('#manServico')) $('#manServico').innerHTML = options;
   if ($('#prevServico')) $('#prevServico').innerHTML = options;
 }
@@ -61,17 +73,20 @@ async function carregar() {
 
   try {
     const lista = await (await fetch('/api/agendamentos?' + qs)).json();
-    renderAgenda(lista);
+    renderAgenda(lista, data);
   } catch {
     container.innerHTML = '<div class="card"><p class="aviso">Erro ao carregar agendamentos.</p></div>';
   }
 }
 
-function renderAgenda(lista) {
+function renderAgenda(lista, dataFiltrada) {
   const container = $('#agendaContainer');
 
   if (!Array.isArray(lista) || !lista.length) {
-    container.innerHTML = '<div class="card"><p class="aviso">Nenhum agendamento encontrado para esse filtro.</p></div>';
+    const msg = dataFiltrada
+      ? `Nenhum pet marcado para <strong>${fmtData(dataFiltrada)}</strong>.`
+      : 'Nenhum agendamento encontrado para esse filtro.';
+    container.innerHTML = `<div class="card"><p class="aviso">${msg}</p></div>`;
     $('#resumo').innerHTML = '';
     return;
   }
@@ -147,6 +162,7 @@ function renderPetCard(a) {
         <p><strong>Valor:</strong> ${brl(a.preco)}</p>
         <p><strong>Tutor:</strong> ${a.tutor}</p>
         <p><strong>WhatsApp:</strong> <a href="${waLink}" target="_blank">${a.telefone || '-'}</a></p>
+        <p><strong>Marcado em:</strong> ${formatarMarcadoEm(a.criadoEm)}</p>
         ${a.observacoes ? `<p><strong>Obs:</strong> ${a.observacoes}</p>` : ''}
       </div>
 
@@ -461,7 +477,6 @@ $('#btnPreview')?.addEventListener('click', atualizarPreview);
 $('#prevData')?.addEventListener('change', atualizarPreview);
 $('#prevServico')?.addEventListener('change', atualizarPreview);
 
-// Clique nos slots da prévia para bloquear/desbloquear
 $('#previewSlots')?.addEventListener('click', async (e) => {
   const btn = e.target.closest('.slot-prev');
   if (!btn) return;
@@ -475,7 +490,6 @@ $('#previewSlots')?.addEventListener('click', async (e) => {
   const bloqueado = btn.dataset.bloqueado === '1';
 
   if (bloqueado) {
-    // Encontrar bloqueio correspondente e remover
     const cfgRes = await (await fetch('/api/agenda/config')).json();
     const bl = (cfgRes.config.bloqueios || []).find(
       b => b.data === data && (b.hora === hora || b.diaTodo || b.hora === 'DIA_TODO')
@@ -507,8 +521,8 @@ $('#previewSlots')?.addEventListener('click', async (e) => {
   if ($('#prevData')) $('#prevData').value = hoje;
   if ($('#manData')) $('#manData').value = hoje;
 
-  // Abre agenda mostrando todos os dias
-  if ($('#filtro-data')) $('#filtro-data').value = '';
+  // Começa mostrando o dia de hoje (você pode mudar ou clicar em "Ver todos")
+  if ($('#filtro-data')) $('#filtro-data').value = hoje;
   carregar();
   carregarConfigAgenda();
 })();
