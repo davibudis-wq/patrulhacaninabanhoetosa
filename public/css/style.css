@@ -1,129 +1,583 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Patrulha Canina Banho E Tosa</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
-</head>
-<body>
+:root{
+  --primaria:#0d9488;
+  --primaria-escura:#0f766e;
+  --primaria-clara:#ccfbf1;
+  --acento:#f97316;
+  --fundo:#f4f7fb;
+  --card:#ffffff;
+  --texto:#0f172a;
+  --muted:#64748b;
+  --borda:#e2e8f0;
+  --radius:20px;
+  --sombra:0 10px 30px rgba(15,23,42,.07);
+  --sombra-forte:0 18px 40px rgba(13,148,136,.18);
+}
 
-  <!-- TOPO -->
-  <header class="topo">
-    <a class="logo" href="/">
-      <img src="/imgs/Creditos.png" alt="DbAgendas" style="height:36px; width:auto; object-fit:contain;" onerror="this.style.display='none'">
-      <span>DbAgendas</span>
-    </a>
-    <nav>
-      <a href="/admin.html" class="btn-admin-nav">Painel Admin</a>
-    </nav>
-  </header>
+*{box-sizing:border-box;margin:0;padding:0}
 
-  <main class="container">
+body{
+  font-family:'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(13,148,136,.10), transparent 35%),
+    radial-gradient(circle at bottom right, rgba(249,115,22,.08), transparent 35%),
+    var(--fundo);
+  color:var(--texto);
+  line-height:1.55;
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+}
 
-    <!-- HERO -->
-    <section class="hero">
-      <div class="hero-card">
-        <span class="hero-badge">✨ Estética Animal & Cuidado VIP</span>
-        <div class="hero-img-wrap">
-          <!-- IMAGEM PRINCIPAL DA PASTA IMGS -->
-          <img src="/imgs/logo.png" 
-               alt="Patrulha Canina Banho e Tosa" 
-               class="hero-img">
-        </div>
-        <h1>Agende o banho & tosa do seu pet</h1>
-        <p>Escolha o serviço, a data e pronto. Envie a confirmação direto no WhatsApp em segundos. 🐶</p>
+/* ===== TOPO ===== */
+.topo{
+  background:rgba(255,255,255,.85);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(226,232,240,.8);
+  padding:14px 24px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+.logo{
+  font-weight:800;
+  font-size:1.25rem;
+  color:var(--primaria-escura);
+  text-decoration:none;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  letter-spacing:-.02em;
+}
+.logo img{
+  height:36px;
+  width:auto;
+  object-fit:contain;
+}
+.topo nav a{
+  color:var(--primaria-escura);
+  text-decoration:none;
+  font-weight:600;
+  font-size:.88rem;
+}
+.btn-admin-nav{
+  padding:9px 16px;
+  border-radius:999px;
+  background:#f0fdfa;
+  border:1px solid #99f6e4;
+  transition:.2s;
+}
+.btn-admin-nav:hover{
+  background:var(--primaria);
+  color:#fff;
+  border-color:var(--primaria);
+}
 
-        <div class="hero-tags">
-          <span>🛁 Produtos hipoalergênicos</span>
-          <span>✂️ Profissionais dedicados</span>
-          <span>📲 Confirmação rápida</span>
-        </div>
-      </div>
-    </section>
+/* ===== CONTAINER ===== */
+.container{
+  max-width:860px;
+  margin:0 auto;
+  padding:28px 18px 64px;
+  width:100%;
+}
+.container.wide{max-width:1200px}
 
-    <!-- FORMULÁRIO DE AGENDAMENTO -->
-    <form id="form" class="card form-card">
+/* ===== HERO ===== */
+.hero{margin-bottom:26px}
+.hero-card{
+  background:linear-gradient(135deg,#0f766e 0%,#0d9488 55%,#14b8a6 100%);
+  color:#fff;
+  border-radius:26px;
+  padding:36px 24px 30px;
+  text-align:center;
+  box-shadow:0 20px 45px rgba(13,148,136,.28);
+  position:relative;
+  overflow:hidden;
+}
+.hero-card::before{
+  content:"";
+  position:absolute;
+  width:240px;height:240px;
+  background:rgba(255,255,255,.12);
+  border-radius:50%;
+  top:-90px;right:-60px;
+}
+.hero-card::after{
+  content:"";
+  position:absolute;
+  width:180px;height:180px;
+  background:rgba(255,255,255,.08);
+  border-radius:50%;
+  bottom:-70px;left:-40px;
+}
+.hero-badge{
+  display:inline-block;
+  background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.3);
+  padding:6px 14px;
+  border-radius:999px;
+  font-size:.78rem;
+  font-weight:600;
+  letter-spacing:.02em;
+  margin-bottom:18px;
+  position:relative;
+  z-index:1;
+}
+.hero-img-wrap{
+  width:136px;height:136px;
+  margin:0 auto 16px;
+  padding:5px;
+  border-radius:50%;
+  background:rgba(255,255,255,.25);
+  backdrop-filter:blur(6px);
+  position:relative;
+  z-index:1;
+}
+.hero-img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+  border:3px solid #fff;
+  background:#fff;
+}
+.hero-card h1{
+  font-size:2.05rem;
+  font-weight:800;
+  letter-spacing:-.03em;
+  line-height:1.15;
+  position:relative;
+  z-index:1;
+}
+.hero-card p{
+  color:rgba(255,255,255,.88);
+  margin-top:8px;
+  font-size:.98rem;
+  position:relative;
+  z-index:1;
+}
+.hero-tags{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  margin-top:18px;
+  position:relative;
+  z-index:1;
+}
+.hero-tags span{
+  background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.22);
+  padding:6px 12px;
+  border-radius:999px;
+  font-size:.78rem;
+  font-weight:500;
+}
 
-      <fieldset class="step-block">
-        <legend><span>1</span> Escolha o serviço</legend>
-        <p class="aviso-analise">
-          ⚠️ Os valores exibidos são <strong>a partir de</strong> e o valor final é <strong>confirmado após a análise do pet</strong>.
-        </p>
-        <div id="servicos" class="servicos"></div>
-      </fieldset>
+/* ===== CARD DO FORMULÁRIO ===== */
+.card{
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:30px;
+  box-shadow:var(--sombra);
+  margin-bottom:20px;
+  border:1px solid rgba(226,232,240,.7);
+}
+fieldset{border:none}
+.step-block{
+  margin-bottom:30px;
+  padding-bottom:26px;
+  border-bottom:1px dashed var(--borda);
+}
+.step-block:last-of-type{
+  border-bottom:none;
+  padding-bottom:0;
+  margin-bottom:20px;
+}
+legend{
+  font-weight:800;
+  font-size:1.05rem;
+  margin-bottom:16px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--texto);
+}
+legend span{
+  background:linear-gradient(135deg,var(--primaria),#14b8a6);
+  color:#fff;
+  width:28px;height:28px;
+  border-radius:9px;
+  display:grid;
+  place-items:center;
+  font-size:.85rem;
+  font-weight:700;
+  box-shadow:0 4px 12px rgba(13,148,136,.3);
+}
 
-      <fieldset class="step-block">
-        <legend><span>2</span> Data e horário</legend>
-        <div class="form-group">
-          <label for="data">Selecione o dia</label>
-          <input type="date" id="data" required>
-        </div>
-        <div class="horarios-wrap">
-          <label>Horários disponíveis</label>
-          <div id="horarios" class="horarios">
-            <p class="aviso">Escolha um serviço e uma data para ver os horários.</p>
-          </div>
-        </div>
-        <input type="hidden" id="hora">
-      </fieldset>
+.aviso-analise{
+  background:#fffbeb;
+  border:1px solid #fde68a;
+  color:#92400e;
+  padding:11px 14px;
+  border-radius:12px;
+  font-size:.84rem;
+  margin-bottom:18px;
+}
 
-      <fieldset class="step-block">
-        <legend><span>3</span> Seus dados</legend>
-        <div class="grid2">
-          <div class="form-group">
-            <label for="tutor">Seu nome *</label>
-            <input type="text" id="tutor" placeholder="Nome completo" required>
-          </div>
-          <div class="form-group">
-            <label for="telefone">WhatsApp *</label>
-            <input type="tel" id="telefone" placeholder="(16) 99999-9999" required>
-          </div>
-          <div class="form-group">
-            <label for="pet">Nome do pet *</label>
-            <input type="text" id="pet" placeholder="Ex: Thor, Mel, Bob..." required>
-          </div>
-          <div class="form-group">
-            <label for="porte">Porte do pet</label>
-            <select id="porte">
-              <option value="">Porte (opcional)</option>
-              <option value="pequeno">Pequeno</option>
-              <option value="medio">Médio</option>
-              <option value="grande">Grande</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="observacoes">Observações (opcional)</label>
-          <textarea id="observacoes" rows="2" placeholder="Ex: pet reativo, pelagem com nós, preferências..."></textarea>
-        </div>
-      </fieldset>
+/* ===== CATEGORIAS & SERVIÇOS ===== */
+.servicos{display:block}
 
-      <button type="submit" class="btn-primario">
-        <span>Confirmar agendamento</span>
-        <span>💚</span>
-      </button>
+.categorias-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-bottom:18px;
+}
+.cat-tab{
+  padding:11px 18px;
+  border-radius:999px;
+  border:2px solid var(--borda);
+  background:#fff;
+  color:var(--texto);
+  font-family:inherit;
+  font-weight:700;
+  font-size:.88rem;
+  cursor:pointer;
+  transition:.18s;
+}
+.cat-tab:hover{
+  border-color:var(--primaria);
+  background:#f0fdfa;
+  transform:translateY(-1px);
+}
+.cat-tab.active{
+  background:linear-gradient(135deg,var(--primaria),#14b8a6);
+  border-color:var(--primaria);
+  color:#fff;
+  box-shadow:0 8px 18px rgba(13,148,136,.28);
+}
+.categoria-conteudo{
+  animation:fadeServicos .22s ease;
+}
+@keyframes fadeServicos{
+  from{opacity:0; transform:translateY(6px);}
+  to{opacity:1; transform:translateY(0);}
+}
 
-      <div id="msg"></div>
-    </form>
+.servicos-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.servico-card{
+  border:2px solid var(--borda);
+  border-radius:14px;
+  padding:14px 16px;
+  cursor:pointer;
+  transition:.18s ease;
+  display:block;
+  background:#fff;
+  position:relative;
+}
+.servico-card:hover{
+  border-color:#5eead4;
+  background:#f0fdfa;
+  transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(13,148,136,.10);
+}
+.servico-card input{display:none}
+.servico-card:has(input:checked),
+.servico-card.selecionado{
+  border-color:var(--primaria);
+  background:linear-gradient(180deg,#f0fdfa 0%,#e6fffa 100%);
+  box-shadow:0 8px 22px rgba(13,148,136,.16);
+}
+.servico-card:has(input:checked)::after,
+.servico-card.selecionado::after{
+  content:"✓";
+  position:absolute;
+  top:10px;right:10px;
+  width:22px;height:22px;
+  border-radius:50%;
+  background:var(--primaria);
+  color:#fff;
+  font-size:.75rem;
+  font-weight:800;
+  display:grid;place-items:center;
+}
+.sc-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:8px;
+  flex-wrap:wrap;
+  padding-right:18px;
+}
+.sc-top strong{font-size:.92rem; font-weight:700}
+.preco{
+  color:var(--primaria-escura);
+  font-weight:800;
+  font-size:.82rem;
+  white-space:nowrap;
+  background:#ccfbf1;
+  padding:3px 8px;
+  border-radius:999px;
+}
+.dur{
+  font-size:.78rem;
+  color:var(--muted);
+  display:block;
+  margin-top:6px;
+}
+.nota-analise{
+  font-size:.71rem;
+  color:#b45309;
+  display:block;
+  margin-top:5px;
+  font-style:italic;
+}
 
-  </main>
+/* ===== CAMPOS ===== */
+.form-group{margin-bottom:14px}
+.form-group label{
+  display:block;
+  font-size:.82rem;
+  font-weight:600;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+input, select, textarea{
+  width:100%;
+  padding:12px 14px;
+  border:1.5px solid var(--borda);
+  border-radius:12px;
+  font-size:.94rem;
+  font-family:inherit;
+  background:#f8fafc;
+  color:var(--texto);
+  outline:none;
+  transition:.18s;
+}
+input:focus, select:focus, textarea:focus{
+  border-color:var(--primaria);
+  background:#fff;
+  box-shadow:0 0 0 4px rgba(13,148,136,.12);
+}
+textarea{margin-top:2px; resize:vertical; min-height:70px}
 
-  <!-- RODAPÉ -->
-  <footer class="rodape-credito">
-    <p></p>
-    <div class="credito-dev">
-      <span>Desenvolvido por Davi Vrban Aquino Budis</span>
-      <div class="credito-linha">
-        <img src="/imgs/Creditos.png" alt="Créditos" onerror="this.style.display='none'">
-        <strong>Dev por Davi.budis@gmail.com</strong>
-      </div>
-    </div>
-  </footer>
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
 
-  <script src="/js/app.js"></script>
-</body>
-</html>
+/* ===== HORÁRIOS ===== */
+.horarios-wrap{margin-top:6px}
+.horarios-wrap > label{
+  display:block;
+  font-size:.82rem;
+  font-weight:600;
+  color:var(--muted);
+  margin-bottom:8px;
+}
+.horarios{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(86px,1fr));
+  gap:8px;
+  margin-top:4px;
+}
+.slot{
+  padding:10px;
+  border:1.5px solid var(--borda);
+  background:#fff;
+  border-radius:11px;
+  font-weight:700;
+  font-size:.88rem;
+  cursor:pointer;
+  transition:.15s;
+  font-family:inherit;
+  color:var(--texto);
+}
+.slot:hover:not(.off){
+  border-color:var(--primaria);
+  background:#f0fdfa;
+  transform:translateY(-1px);
+}
+.slot.sel{
+  background:linear-gradient(135deg,var(--primaria),#14b8a6);
+  color:#fff;
+  border-color:var(--primaria);
+  box-shadow:0 6px 16px rgba(13,148,136,.28);
+}
+.slot.off{
+  opacity:.35;
+  cursor:not-allowed;
+  text-decoration:line-through;
+}
+.aviso{color:var(--muted); font-size:.88rem; padding:6px 0}
+
+/* ===== BOTÕES ===== */
+.btn-primario{
+  width:100%;
+  padding:16px 20px;
+  background:linear-gradient(135deg,var(--primaria) 0%,#0f766e 100%);
+  color:#fff;
+  border:none;
+  border-radius:14px;
+  font-size:1.02rem;
+  font-weight:800;
+  cursor:pointer;
+  transition:.2s;
+  font-family:inherit;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  box-shadow:0 10px 24px rgba(13,148,136,.30);
+}
+.btn-primario:hover{
+  transform:translateY(-2px);
+  box-shadow:0 14px 28px rgba(13,148,136,.38);
+}
+.btn-primario:disabled{opacity:.6; cursor:not-allowed; transform:none}
+
+.btn-secundario{
+  padding:12px 20px;
+  background:#fff;
+  border:1.5px solid var(--borda);
+  border-radius:12px;
+  font-weight:600;
+  cursor:pointer;
+  font-family:inherit;
+}
+.btn-secundario:hover{border-color:var(--primaria); color:var(--primaria)}
+
+/* ===== MENSAGENS E WHATSAPP ===== */
+#msg{margin-top:18px; font-size:.94rem; border-radius:14px}
+#msg.sucesso{
+  background:#f0fdf4;
+  color:#166534;
+  padding:18px;
+  border:1px solid #bbf7d0;
+}
+#msg.erro{
+  background:#fef2f2;
+  color:#b91c1c;
+  padding:16px;
+  border:1px solid #fecaca;
+}
+.zap-preview{
+  background:#fff;
+  border:1px dashed #16a34a;
+  border-radius:12px;
+  padding:14px;
+  text-align:left;
+  font-size:.9rem;
+  line-height:1.55;
+  margin:12px 0;
+  color:#0f172a;
+}
+.btn-zap-enviar{
+  display:block;
+  width:100%;
+  text-align:center;
+  background:#25D366;
+  color:#fff;
+  font-weight:800;
+  font-size:1rem;
+  padding:15px 16px;
+  border-radius:12px;
+  text-decoration:none;
+  transition:.18s;
+  margin-top:10px;
+  box-shadow:0 8px 20px rgba(37,211,102,.3);
+}
+.btn-zap-enviar:hover{
+  background:#1ebe5d;
+  transform:translateY(-2px);
+}
+
+/* ===== PAINEL ADMIN ===== */
+.filtros{display:flex; gap:12px; flex-wrap:wrap; align-items:center; padding:20px}
+.filtros input, .filtros select{width:auto; flex:1; min-width:160px; background:#fff}
+.resumo{display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+.resumo-item{
+  background:#fff; padding:16px 24px; border-radius:14px; box-shadow:var(--sombra);
+  font-size:.85rem; color:var(--muted);
+}
+.resumo-item span{display:block; font-size:1.45rem; font-weight:800; color:var(--primaria-escura)}
+
+.table-wrap{overflow-x:auto; padding:0}
+.tabela{width:100%; border-collapse:collapse; font-size:.9rem; min-width:760px}
+.tabela th{
+  text-align:left; padding:14px 16px; background:#f8fafc;
+  font-size:.73rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);
+  border-bottom:1px solid var(--borda);
+}
+.tabela td{padding:14px 16px; border-bottom:1px solid var(--borda); vertical-align:top}
+.tabela tr:last-child td{border-bottom:none}
+.tabela small{color:var(--muted)}
+
+.tag{
+  display:inline-block; padding:4px 10px; border-radius:99px;
+  font-size:.73rem; font-weight:700; text-transform:capitalize;
+}
+.tag.pendente{background:#fef3c7; color:#92400e}
+.tag.confirmado{background:#dbeafe; color:#1e40af}
+.tag.concluido{background:#dcfce7; color:#166534}
+.tag.cancelado{background:#fee2e2; color:#991b1b}
+
+.acoes{white-space:nowrap}
+.acoes button{
+  background:#f1f5f9; border:none; border-radius:9px; padding:6px 9px;
+  cursor:pointer; font-size:.9rem; margin-right:4px; transition:.15s;
+}
+.acoes button:hover{background:var(--primaria); color:#fff}
+
+/* ===== RODAPÉ ===== */
+.rodape-credito{
+  margin-top:auto;
+  text-align:center;
+  padding:26px 20px;
+  background:rgba(255,255,255,.85);
+  backdrop-filter:blur(8px);
+  border-top:1px solid var(--borda);
+  color:var(--muted);
+  font-size:.84rem;
+}
+.credito-dev{
+  margin-top:8px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  opacity:.88;
+}
+.credito-linha{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin-top:3px;
+}
+.credito-linha img{
+  height:26px;
+  object-fit:contain;
+}
+.credito-dev strong{
+  color:var(--primaria-escura);
+  font-size:.92rem;
+}
+
+/* ===== RESPONSIVO ===== */
+@media (max-width:640px){
+  .hero-card{padding:28px 18px 24px; border-radius:22px}
+  .hero-card h1{font-size:1.55rem}
+  .hero-img-wrap{width:112px; height:112px}
+  .servicos-grid, .grid2{grid-template-columns:1fr}
+  .card{padding:20px}
+  .container{padding:20px 14px 44px}
+  .topo{padding:12px 16px}
+  .logo{font-size:1.08rem}
+  .categorias-tabs{gap:8px}
+  .cat-tab{flex:1 1 auto; text-align:center; padding:10px 14px; font-size:.82rem}
+}
