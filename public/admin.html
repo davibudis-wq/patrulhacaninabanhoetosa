@@ -16,12 +16,35 @@
       <img src="/imgs/Creditos.png" alt="DbAgendas" style="height:34px; width:auto;" onerror="this.style.display='none'">
       <span>Painel Admin</span>
     </a>
-    <nav>
+    <nav style="display:flex; align-items:center; gap:10px;">
+      <button type="button" id="btnLogout" class="btn-admin-nav hidden" style="cursor:pointer; font-family:inherit;">🚪 Sair</button>
       <a href="/" class="btn-admin-nav">← Voltar ao Site</a>
     </nav>
   </header>
 
-  <main class="container wide">
+  <!-- TELA DE LOGIN -->
+  <div id="loginScreen" class="login-wrapper">
+    <div class="card login-card">
+      <h2 style="color:var(--primaria-escura); font-size:1.5rem; margin-bottom:6px;">🔒 Acesso Administrativo</h2>
+      <p class="admin-sub" style="margin-bottom:18px;">Digite usuário e senha para acessar a agenda.</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUser">Usuário</label>
+          <input type="text" id="loginUser" placeholder="Usuário" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Senha</label>
+          <input type="password" id="loginPass" placeholder="Senha" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn-primario" id="btnEntrar">Entrar no Painel</button>
+        <div id="loginMsg" class="status-msg" style="margin-top:12px;"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO DO ADMIN (aparece só depois do login) -->
+  <main id="adminApp" class="container wide hidden">
 
     <div class="admin-tabs">
       <button type="button" class="admin-tab active" data-tab="tab-agenda">📋 Agenda</button>
@@ -33,7 +56,7 @@
       <section class="admin-topo">
         <div>
           <h1>📋 Agenda por Horário</h1>
-          <p class="admin-sub">Organize os pets separados por dia e horário.</p>
+          <p class="admin-sub">Escolha uma data para ver os pets marcados naquele dia.</p>
         </div>
         <button type="button" id="btnToggleManual" class="btn-secundario">➕ Agendamento Manual</button>
       </section>
@@ -86,17 +109,27 @@
       </div>
 
       <div class="card filtros">
-        <input type="date" id="filtro-data" title="Filtrar por dia">
-        <select id="filtro-status">
-          <option value="">Todos os status</option>
-          <option value="pendente">Pendente</option>
-          <option value="confirmado">Confirmado</option>
-          <option value="concluido">Concluído</option>
-          <option value="cancelado">Cancelado</option>
-        </select>
-        <button id="btn-hoje" class="btn-secundario" type="button">Hoje</button>
-        <button id="btn-todos" class="btn-secundario" type="button">Todos os dias</button>
-        <button id="btn-atualizar" class="btn-secundario" type="button">🔄 Atualizar</button>
+        <div class="form-group" style="margin-bottom:0; flex:1; min-width:190px;">
+          <label for="filtro-data">📅 Escolher data para ver os agendamentos:</label>
+          <input type="date" id="filtro-data">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0; flex:1; min-width:160px;">
+          <label for="filtro-status">Status</label>
+          <select id="filtro-status">
+            <option value="">Todos os status</option>
+            <option value="pendente">Pendente</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="concluido">Concluído</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; padding-bottom:2px;">
+          <button id="btn-hoje" class="btn-secundario" type="button">Hoje</button>
+          <button id="btn-todos" class="btn-secundario" type="button">Ver todos</button>
+          <button id="btn-atualizar" class="btn-secundario" type="button">🔄 Atualizar</button>
+        </div>
       </div>
 
       <div id="resumo" class="resumo"></div>
@@ -115,7 +148,6 @@
         </div>
       </section>
 
-      <!-- CONFIG HORÁRIO PADRÃO -->
       <div class="card">
         <h3>⚙️ Horário Padrão de Funcionamento</h3>
         <div class="grid3" style="margin-top:14px;">
@@ -147,7 +179,6 @@
         <button type="button" id="btnSalvarCfg" class="btn-primario" style="margin-top:14px;">💾 Salvar Horário Padrão</button>
       </div>
 
-      <!-- BLOQUEAR HORÁRIO -->
       <div class="card">
         <h3>🚫 Bloquear Horário ou Dia Inteiro</h3>
         <div class="grid3" style="margin-top:14px;">
@@ -170,7 +201,6 @@
         <button type="button" id="btnAddBloq" class="btn-primario">🚫 Adicionar Bloqueio</button>
       </div>
 
-      <!-- HORÁRIO EXTRA -->
       <div class="card">
         <h3>➕ Adicionar Horário Extra</h3>
         <p class="aviso" style="margin:6px 0 12px;">
@@ -191,7 +221,6 @@
         </div>
       </div>
 
-      <!-- PRÉVIA DO DIA -->
       <div class="card">
         <h3>👀 Prévia / Gerenciar Dia Específico</h3>
         <p class="aviso" style="margin:6px 0 12px;">
@@ -215,7 +244,6 @@
         </div>
       </div>
 
-      <!-- LISTAS -->
       <div class="card">
         <h3>📌 Bloqueios Ativos</h3>
         <div id="listBloqueios"><p class="aviso">Nenhum bloqueio.</p></div>
