@@ -5,6 +5,7 @@ const router = express.Router();
 const configEstatica = require('../services/config');
 const storage = require('../services/storage');
 const agenda = require('../services/agenda');
+const { autenticarAdmin } = require('./auth');
 
 function novoId() {
   return crypto.randomUUID
@@ -12,6 +13,7 @@ function novoId() {
     : Date.now() + '-' + Math.random().toString(36).slice(2);
 }
 
+// ---------- PÚBLICOS (usados pelo site do cliente) ----------
 router.get('/servicos', (req, res) => res.json(configEstatica.servicos));
 
 router.get('/config', async (req, res) => {
@@ -23,15 +25,14 @@ router.get('/config', async (req, res) => {
   });
 });
 
-/* ===== CONFIGURAÇÃO DA AGENDA (ADMIN) ===== */
-
-router.get('/agenda/config', async (req, res) => {
+// ---------- PROTEGIDOS (somente admin logado) ----------
+router.get('/agenda/config', autenticarAdmin, async (req, res) => {
   const bruta = await storage.lerConfig();
   const normalizada = agenda.normalizarConfigAgenda(bruta);
   res.json({ config: normalizada, bruta: bruta || {} });
 });
 
-router.put('/agenda/config', async (req, res) => {
+router.put('/agenda/config', autenticarAdmin, async (req, res) => {
   const { horarioFuncionamento, diasFuncionamento, datasFechadas } = req.body || {};
 
   const r = await storage.comLock(async () => {
@@ -62,9 +63,7 @@ router.put('/agenda/config', async (req, res) => {
   res.json({ ok: true, config: r });
 });
 
-/* ===== BLOQUEIOS ===== */
-
-router.post('/agenda/bloqueios', async (req, res) => {
+router.post('/agenda/bloqueios', autenticarAdmin, async (req, res) => {
   const { data, hora, motivo, diaTodo } = req.body || {};
   if (!data || !agenda.dataValida(data)) {
     return res.status(400).json({ erro: 'Data inválida.' });
@@ -90,7 +89,7 @@ router.post('/agenda/bloqueios', async (req, res) => {
   res.status(201).json(bloco);
 });
 
-router.delete('/agenda/bloqueios/:id', async (req, res) => {
+router.delete('/agenda/bloqueios/:id', autenticarAdmin, async (req, res) => {
   const r = await storage.comLock(async () => {
     const cfg = agenda.normalizarConfigAgenda(await storage.lerConfig());
     const i = cfg.bloqueios.findIndex(b => String(b.id) === String(req.params.id));
@@ -103,9 +102,7 @@ router.delete('/agenda/bloqueios/:id', async (req, res) => {
   res.json(r);
 });
 
-/* ===== HORÁRIOS EXTRAS ===== */
-
-router.post('/agenda/extras', async (req, res) => {
+router.post('/agenda/extras', autenticarAdmin, async (req, res) => {
   const { data, hora } = req.body || {};
   if (!data || !agenda.dataValida(data)) {
     return res.status(400).json({ erro: 'Data inválida.' });
@@ -125,7 +122,7 @@ router.post('/agenda/extras', async (req, res) => {
   res.status(201).json(extra);
 });
 
-router.delete('/agenda/extras/:id', async (req, res) => {
+router.delete('/agenda/extras/:id', autenticarAdmin, async (req, res) => {
   const r = await storage.comLock(async () => {
     const cfg = agenda.normalizarConfigAgenda(await storage.lerConfig());
     const i = cfg.horariosExtras.findIndex(e => String(e.id) === String(req.params.id));
