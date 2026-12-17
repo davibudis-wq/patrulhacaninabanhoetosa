@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Patrulha Canina Banho E Tosa</title>
+  <title>Painel Administrativo — Patrulha Canina Banho e Tosa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,119 +11,231 @@
 </head>
 <body>
 
-  <!-- TOPO -->
   <header class="topo">
     <a class="logo" href="/">
-      <img src="/imgs/Creditos.png" alt="DbAgendas" style="height:36px; width:auto; object-fit:contain;" onerror="this.style.display='none'">
-      <span>DbAgendas</span>
+      <img src="/imgs/Creditos.png" alt="DbAgendas" style="height:34px; width:auto;" onerror="this.style.display='none'">
+      <span>Painel Admin</span>
     </a>
     <nav>
-      <a href="/admin.html" class="btn-admin-nav">Painel Admin</a>
+      <a href="/" class="btn-admin-nav">← Voltar ao Site</a>
     </nav>
   </header>
 
-  <main class="container">
+  <main class="container wide">
 
-    <!-- HERO -->
-    <section class="hero">
-      <div class="hero-card">
-        <span class="hero-badge">✨ Estética Animal & Cuidado VIP</span>
-        <div class="hero-img-wrap">
-          <!-- IMAGEM PRINCIPAL DA PASTA IMGS -->
-          <img src="/imgs/logo.png" 
-               alt="Patrulha Canina Banho e Tosa" 
-               class="hero-img">
+    <div class="admin-tabs">
+      <button type="button" class="admin-tab active" data-tab="tab-agenda">📋 Agenda</button>
+      <button type="button" class="admin-tab" data-tab="tab-horarios">🕐 Horários, Bloqueios & Extras</button>
+    </div>
+
+    <!-- ===== ABA 1: AGENDA ===== -->
+    <div id="tab-agenda">
+      <section class="admin-topo">
+        <div>
+          <h1>📋 Agenda por Horário</h1>
+          <p class="admin-sub">Escolha uma data para ver os pets marcados naquele dia.</p>
         </div>
-        <h1>Agende o banho & tosa do seu pet</h1>
-        <p>Escolha o serviço, a data e pronto. Envie a confirmação direto no WhatsApp em segundos. 🐶</p>
+        <button type="button" id="btnToggleManual" class="btn-secundario">➕ Agendamento Manual</button>
+      </section>
 
-        <div class="hero-tags">
-          <span>🛁 Produtos hipoalergênicos</span>
-          <span>✂️ Profissionais dedicados</span>
-          <span>📲 Confirmação rápida</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- FORMULÁRIO DE AGENDAMENTO -->
-    <form id="form" class="card form-card">
-
-      <fieldset class="step-block">
-        <legend><span>1</span> Escolha o serviço</legend>
-        <p class="aviso-analise">
-          ⚠️ Os valores exibidos são <strong>a partir de</strong> e o valor final é <strong>confirmado após a análise do pet</strong>.
-        </p>
-        <div id="servicos" class="servicos"></div>
-      </fieldset>
-
-      <fieldset class="step-block">
-        <legend><span>2</span> Data e horário</legend>
-        <div class="form-group">
-          <label for="data">Selecione o dia</label>
-          <input type="date" id="data" required>
-        </div>
-        <div class="horarios-wrap">
-          <label>Horários disponíveis</label>
-          <div id="horarios" class="horarios">
-            <p class="aviso">Escolha um serviço e uma data para ver os horários.</p>
-          </div>
-        </div>
-        <input type="hidden" id="hora">
-      </fieldset>
-
-      <fieldset class="step-block">
-        <legend><span>3</span> Seus dados</legend>
-        <div class="grid2">
+      <div id="manualFormBox" class="card hidden">
+        <h3>➕ Novo Agendamento Manual</h3>
+        <form id="manualForm" class="grid2" style="margin-top:12px;">
           <div class="form-group">
-            <label for="tutor">Seu nome *</label>
-            <input type="text" id="tutor" placeholder="Nome completo" required>
+            <label>Serviço *</label>
+            <select id="manServico" required></select>
           </div>
           <div class="form-group">
-            <label for="telefone">WhatsApp *</label>
-            <input type="tel" id="telefone" placeholder="(16) 99999-9999" required>
+            <label>Data *</label>
+            <input type="date" id="manData" required>
           </div>
           <div class="form-group">
-            <label for="pet">Nome do pet *</label>
-            <input type="text" id="pet" placeholder="Ex: Thor, Mel, Bob..." required>
+            <label>Horário (HH:MM) *</label>
+            <input type="time" id="manHora" required>
           </div>
           <div class="form-group">
-            <label for="porte">Porte do pet</label>
-            <select id="porte">
-              <option value="">Porte (opcional)</option>
+            <label>Pet *</label>
+            <input type="text" id="manPet" required>
+          </div>
+          <div class="form-group">
+            <label>Porte</label>
+            <select id="manPorte">
+              <option value="">(opcional)</option>
               <option value="pequeno">Pequeno</option>
               <option value="medio">Médio</option>
               <option value="grande">Grande</option>
             </select>
           </div>
-        </div>
-        <div class="form-group">
-          <label for="observacoes">Observações (opcional)</label>
-          <textarea id="observacoes" rows="2" placeholder="Ex: pet reativo, pelagem com nós, preferências..."></textarea>
-        </div>
-      </fieldset>
+          <div class="form-group">
+            <label>Tutor *</label>
+            <input type="text" id="manTutor" required>
+          </div>
+          <div class="form-group">
+            <label>WhatsApp *</label>
+            <input type="tel" id="manTelefone" required>
+          </div>
+          <div class="form-group">
+            <label>Observações</label>
+            <input type="text" id="manObs">
+          </div>
+          <div style="grid-column:1/-1; display:flex; gap:10px;">
+            <button type="submit" class="btn-primario">Salvar Agendamento</button>
+            <button type="button" id="btnCancelarManual" class="btn-secundario">Cancelar</button>
+          </div>
+        </form>
+      </div>
 
-      <button type="submit" class="btn-primario">
-        <span>Confirmar agendamento</span>
-        <span>💚</span>
-      </button>
+      <!-- FILTRO DE DATA EM DESTAQUE -->
+      <div class="card filtros">
+        <div class="form-group" style="margin-bottom:0; flex:1; min-width:190px;">
+          <label for="filtro-data">📅 Escolher data para ver os agendamentos:</label>
+          <input type="date" id="filtro-data">
+        </div>
 
-      <div id="msg"></div>
-    </form>
+        <div class="form-group" style="margin-bottom:0; flex:1; min-width:160px;">
+          <label for="filtro-status">Status</label>
+          <select id="filtro-status">
+            <option value="">Todos os status</option>
+            <option value="pendente">Pendente</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="concluido">Concluído</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; padding-bottom:2px;">
+          <button id="btn-hoje" class="btn-secundario" type="button">Hoje</button>
+          <button id="btn-todos" class="btn-secundario" type="button">Ver todos</button>
+          <button id="btn-atualizar" class="btn-secundario" type="button">🔄 Atualizar</button>
+        </div>
+      </div>
+
+      <div id="resumo" class="resumo"></div>
+      <div id="agendaContainer" class="agenda-container">
+        <div class="card"><p class="aviso">Carregando agenda...</p></div>
+      </div>
+    </div>
+
+    <!-- ===== ABA 2: HORÁRIOS / BLOQUEIOS / EXTRAS ===== -->
+    <div id="tab-horarios" class="hidden">
+
+      <section class="admin-topo">
+        <div>
+          <h1>🕐 Horários, Bloqueios & Extras</h1>
+          <p class="admin-sub">Controle livre dos horários que aparecem no site do cliente.</p>
+        </div>
+      </section>
+
+      <div class="card">
+        <h3>⚙️ Horário Padrão de Funcionamento</h3>
+        <div class="grid3" style="margin-top:14px;">
+          <div class="form-group">
+            <label>Início</label>
+            <input type="time" id="cfgInicio">
+          </div>
+          <div class="form-group">
+            <label>Fim</label>
+            <input type="time" id="cfgFim">
+          </div>
+          <div class="form-group">
+            <label>Intervalo entre horários (min)</label>
+            <input type="number" id="cfgIntervalo" min="15" step="15" value="60">
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:8px;">
+          <label>Dias de funcionamento</label>
+          <div class="dias-checks">
+            <label><input type="checkbox" class="dia-check" value="0"> Dom</label>
+            <label><input type="checkbox" class="dia-check" value="1"> Seg</label>
+            <label><input type="checkbox" class="dia-check" value="2"> Ter</label>
+            <label><input type="checkbox" class="dia-check" value="3"> Qua</label>
+            <label><input type="checkbox" class="dia-check" value="4"> Qui</label>
+            <label><input type="checkbox" class="dia-check" value="5"> Sex</label>
+            <label><input type="checkbox" class="dia-check" value="6"> Sáb</label>
+          </div>
+        </div>
+        <button type="button" id="btnSalvarCfg" class="btn-primario" style="margin-top:14px;">💾 Salvar Horário Padrão</button>
+      </div>
+
+      <div class="card">
+        <h3>🚫 Bloquear Horário ou Dia Inteiro</h3>
+        <div class="grid3" style="margin-top:14px;">
+          <div class="form-group">
+            <label>Data</label>
+            <input type="date" id="bloqData">
+          </div>
+          <div class="form-group">
+            <label>Horário (deixe vazio se for dia todo)</label>
+            <input type="time" id="bloqHora">
+          </div>
+          <div class="form-group">
+            <label>Motivo</label>
+            <input type="text" id="bloqMotivo" placeholder="Ex: Almoço, folga, veterinário...">
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; margin:8px 0 14px; font-weight:600;">
+          <input type="checkbox" id="bloqDiaTodo"> Bloquear o dia inteiro
+        </label>
+        <button type="button" id="btnAddBloq" class="btn-primario">🚫 Adicionar Bloqueio</button>
+      </div>
+
+      <div class="card">
+        <h3>➕ Adicionar Horário Extra</h3>
+        <p class="aviso" style="margin:6px 0 12px;">
+          Use para liberar um horário fora do padrão ou abrir um dia que normalmente estaria fechado.
+        </p>
+        <div class="grid3">
+          <div class="form-group">
+            <label>Data</label>
+            <input type="date" id="extraData">
+          </div>
+          <div class="form-group">
+            <label>Horário (HH:MM)</label>
+            <input type="time" id="extraHora">
+          </div>
+          <div class="form-group" style="display:flex; align-items:flex-end;">
+            <button type="button" id="btnAddExtra" class="btn-primario">➕ Adicionar Extra</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>👀 Prévia / Gerenciar Dia Específico</h3>
+        <p class="aviso" style="margin:6px 0 12px;">
+          Clique em um horário <strong>livre</strong> para bloquear, ou em um <strong>bloqueado</strong> para desbloquear.
+        </p>
+        <div class="grid3">
+          <div class="form-group">
+            <label>Data</label>
+            <input type="date" id="prevData">
+          </div>
+          <div class="form-group">
+            <label>Serviço (para calcular duração)</label>
+            <select id="prevServico"></select>
+          </div>
+          <div class="form-group" style="display:flex; align-items:flex-end;">
+            <button type="button" id="btnPreview" class="btn-secundario">🔍 Ver Horários</button>
+          </div>
+        </div>
+        <div id="previewSlots" class="preview-slots">
+          <p class="aviso">Escolha uma data e clique em "Ver Horários".</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📌 Bloqueios Ativos</h3>
+        <div id="listBloqueios"><p class="aviso">Nenhum bloqueio.</p></div>
+      </div>
+
+      <div class="card">
+        <h3>⭐ Horários Extras Ativos</h3>
+        <div id="listExtras"><p class="aviso">Nenhum horário extra.</p></div>
+      </div>
+
+    </div>
 
   </main>
 
-  <!-- RODAPÉ -->
-  <footer class="rodape-credito">
-    <p></p>
-    <div class="credito-dev">
-      <span>Desenvolvido por Davi Vrban Aquino Budis</span>
-      <div class="credito-linha">
-        <img src="/imgs/Creditos.png" alt="Créditos" onerror="this.style.display='none'">
-        <strong>Dev por Davi.budis@gmail.com</strong>
-      </div>
-    </div>
-  </footer>
-
-  <script src="/js/app.js"></script>
+  <script src="/js/admin.js"></script>
 </body>
 </html>
