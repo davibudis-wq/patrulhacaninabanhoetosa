@@ -11,7 +11,7 @@ const calendar = require('../services/calendar');
 router.get('/', async (req, res) => {
   const lista = await storage.ler();
   const { data, status } = req.query;
-  let f = lista;
+  let f = Array.isArray(lista) ? lista : [];
   if (data) f = f.filter(a => a.data === data);
   if (status) f = f.filter(a => a.status === status);
   f.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
@@ -26,10 +26,15 @@ router.get('/horarios', async (req, res) => {
   const servico = config.servicos.find(s => s.id === servicoId);
   if (!servico) return res.status(404).json({ erro: 'Serviço não encontrado.' });
   if (!agenda.dataValida(data)) return res.status(400).json({ erro: 'Data inválida.' });
-  if (!agenda.diaAberto(data)) return res.json({ slots: [], fechado: true });
 
   const lista = await storage.ler();
-  res.json({ slots: agenda.slotsDisponiveis(data, servico, lista) });
+  const cfgDinamica = await storage.lerConfig();
+  const resultado = agenda.slotsDisponiveis(data, servico, lista, cfgDinamica);
+
+  res.json({
+    fechado: resultado.fechado,
+    slots: resultado.slots || []
+  });
 });
 
 router.post('/', async (req, res) => {
@@ -41,24 +46,39 @@ router.post('/', async (req, res) => {
   const servico = config.servicos.find(s => s.id === servicoId);
   if (!servico) return res.status(404).json({ erro: 'Serviço não encontrado.' });
   if (!agenda.dataValida(data)) return res.status(400).json({ erro: 'Data inválida.' });
-  if (!agenda.diaAberto(data)) return res.status(400).json({ erro: 'Não atendemos nesse dia.' });
+
+  const cfgDinamica = await storage.lerConfig();
 
   const resultado = await storage.comLock(async () => {
     const lista = await storage.ler();
-    const slots = agenda.slotsDisponiveis(data, servico, lista);
-    const slot = slots.find(s => s.hora === hora);
-    if (!slot || !slot.disponivel) return { erro: 'Horário indisponível.' };
+    const resSlots = agenda.slotsDisponiveis(data, servico, lista, cfgDinamica);
+
+    if (resSlots.fechado) {
+      return { erro: 'Não atendemos nesse dia/horário.' };
+    }
+
+    const slot = (resSlots.slots || []).find(s => s.hora === hora);
+    if (!slot || !slot.disponivel) {
+      return { erro: slot?.motivo || 'Horário indisponível.' };
+    }
 
     const ag = {
-      id: crypto.randomUUID(),
-      servicoId, servico: servico.nome,
-      duracao: servico.duracao, preco: servico.preco,
-      data, hora,
-      tutor, telefone: whatsapp.normalizarTelefone(telefone),
-      pet, porte: porte || '', observacoes: observacoes || '',
+      id: crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)),
+      servicoId,
+      servico: servico.nome,
+      duracao: servico.duracao,
+      preco: servico.preco,
+      data,
+      hora,
+      tutor,
+      telefone: whatsapp.normalizarTelefone(telefone),
+      pet,
+      porte: porte || '',
+      observacoes: observacoes || '',
       status: 'pendente',
       criadoEm: new Date().toISOString()
     };
+
     lista.push(ag);
     await storage.salvar(lista);
     return { ag };
@@ -81,19 +101,27 @@ router.post('/', async (req, res) => {
 });
 
 router.patch('/:id', async (req, res) => {
+  const { id } = req.params;
   const { status } = req.body || {};
   const permitidos = ['pendente', 'confirmado', 'concluido', 'cancelado'];
+
+  if (!id) return res.status(400).json({ erro: 'ID não informado.' });
   if (!permitidos.includes(status)) {
     return res.status(400).json({ erro: 'Status inválido.' });
   }
+
   const r = await storage.comLock(async () => {
     const lista = await storage.ler();
-    const ag = lista.find(a => a.id === req.params.id);
-    if (!ag) return { erro: 'Agendamento não encontrado.' };
-    ag.status = status;
+    const idx = lista.findIndex(a => String(a.id) === String(id));
+    if (idx === -1) return { erro: 'Agendamento não encontrado.' };
+
+    lista[idx].status = status;
+    lista[idx].atualizadoEm = new Date().toISOString();
+
     await storage.salvar(lista);
-    return { ag };
+    return { ag: lista[idx] };
   });
+
   if (r.erro) return res.status(404).json({ erro: r.erro });
 
   if (status === 'cancelado') calendar.cancelarEvento(r.ag).catch(() => {});
@@ -102,7 +130,7 @@ router.patch('/:id', async (req, res) => {
 
 router.post('/:id/notificar', async (req, res) => {
   const lista = await storage.ler();
-  const ag = lista.find(a => a.id === req.params.id);
+  const ag = lista.find(a => String(a.id) === String(req.params.id));
   if (!ag) return res.status(404).json({ erro: 'Agendamento não encontrado.' });
   try {
     const r = await whatsapp.enviarConfirmacao(ag);
@@ -115,7 +143,7 @@ router.post('/:id/notificar', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const r = await storage.comLock(async () => {
     const lista = await storage.ler();
-    const i = lista.findIndex(a => a.id === req.params.id);
+    const i = lista.findIndex(a => String(a.id) === String(req.params.id));
     if (i === -1) return { erro: 'Agendamento não encontrado.' };
     const [removido] = lista.splice(i, 1);
     await storage.salvar(lista);
