@@ -4,6 +4,7 @@ const $$ = (s) => document.querySelectorAll(s);
 const TOKEN_KEY = 'petbanho_admin_token';
 let token = sessionStorage.getItem(TOKEN_KEY) || '';
 let servicosCache = [];
+let painelIniciado = false;
 
 /* ===== HELPER DE FETCH AUTENTICADO ===== */
 async function apiFetch(url, options = {}) {
@@ -23,35 +24,39 @@ async function apiFetch(url, options = {}) {
   return resp;
 }
 
-/* ===== LOGIN / LOGOUT ===== */
+/* ===== MOSTRAR / ESCONDER TELAS ===== */
 function mostrarApp() {
   $('#loginScreen').classList.add('hidden');
   $('#adminApp').classList.remove('hidden');
-  $('#btnLogout').classList.remove('hidden');
   iniciarPainel();
 }
 
 function sair(mostrarMsg = true) {
   token = '';
   sessionStorage.removeItem(TOKEN_KEY);
+
   $('#adminApp').classList.add('hidden');
-  $('#btnLogout').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
+
   if (mostrarMsg) {
     $('#loginMsg').innerHTML = '';
+    $('#loginMsg').className = 'status-msg';
     $('#loginPass').value = '';
   }
 }
 
+/* ===== LOGIN ===== */
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+
   const msg = $('#loginMsg');
   msg.innerHTML = '';
-  msg.className = '';
+  msg.className = 'status-msg';
 
   const usuario = $('#loginUser').value.trim();
   const senha = $('#loginPass').value;
   const btn = $('#btnEntrar');
+
   btn.disabled = true;
   btn.textContent = 'Entrando...';
 
@@ -68,7 +73,7 @@ $('#loginForm').addEventListener('submit', async (e) => {
     sessionStorage.setItem(TOKEN_KEY, token);
     mostrarApp();
   } catch (err) {
-    msg.className = 'erro';
+    msg.className = 'status-msg erro';
     msg.innerHTML = '❌ ' + err.message;
   } finally {
     btn.disabled = false;
@@ -80,29 +85,29 @@ $('#btnLogout').addEventListener('click', () => {
   if (confirm('Deseja sair do painel admin?')) sair();
 });
 
-/* ===== VERIFICAR TOKEN AO CARREGAR ===== */
+/* ===== VERIFICAR TOKEN AO ABRIR A PÁGINA ===== */
 (async function verificarLogin() {
   if (!token) {
-    sair();
+    sair(false);
     return;
   }
+
   try {
     const r = await fetch('/api/auth/verificar', {
       headers: { Authorization: 'Bearer ' + token }
     });
+
     if (r.ok) {
       mostrarApp();
     } else {
-      sair();
+      sair(false);
     }
   } catch {
-    sair();
+    sair(false);
   }
 })();
 
-/* ===== INICIALIZAÇÃO DO PAINEL (só roda depois do login) ===== */
-let painelIniciado = false;
-
+/* ===== INICIAR PAINEL (SÓ DEPOIS DO LOGIN) ===== */
 async function iniciarPainel() {
   if (painelIniciado) {
     carregar();
@@ -121,6 +126,7 @@ async function iniciarPainel() {
   if ($('#manData')) $('#manData').value = hoje;
 
   if ($('#filtro-data')) $('#filtro-data').value = hoje;
+
   carregar();
   carregarConfigAgenda();
 }
@@ -169,7 +175,7 @@ async function carregarServicos() {
   if ($('#prevServico')) $('#prevServico').innerHTML = options;
 }
 
-/* ===== EVENTOS (ligados uma vez só) ===== */
+/* ===== EVENTOS ===== */
 function configurarEventos() {
   $$('.admin-tab').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -524,7 +530,7 @@ function renderPetCard(a) {
   `;
 }
 
-/* ===== CONFIG AGENDA (ABA 2) ===== */
+/* ===== CONFIG AGENDA ===== */
 async function carregarConfigAgenda() {
   try {
     const j = await (await apiFetch('/api/agenda/config')).json();
