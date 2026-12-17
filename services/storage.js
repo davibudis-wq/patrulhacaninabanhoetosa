@@ -4,15 +4,26 @@ let redis = null;
 let usandoMemoria = false;
 const memCache = { dados: [] };
 
-const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const url =
+  process.env.ANDREIA_KV_REST_API_URL ||
+  process.env.ANDREIA_KV_URL ||
+  process.env.ANDREIA_REDIS_URL ||
+  process.env.KV_REST_API_URL ||
+  process.env.KV_URL ||
+  process.env.UPSTASH_REDIS_REST_URL;
+
+const token =
+  process.env.ANDREIA_KV_REST_API_TOKEN ||
+  process.env.ANDREIA_REDIS_TOKEN ||
+  process.env.KV_REST_API_TOKEN ||
+  process.env.UPSTASH_REDIS_REST_TOKEN;
 
 if (url && token) {
   redis = new Redis({ url, token });
-  console.log('📦 Storage: Redis (Upstash/Vercel KV) conectado.');
+  console.log('📦 Storage: Redis conectado com sucesso.');
 } else {
   usandoMemoria = true;
-  console.warn('⚠️  Storage: MEMÓRIA. Dados NÃO persistem. Conecte o Vercel KV para persistir.');
+  console.warn('⚠️ Storage: MEMÓRIA (Redis não encontrado). Verifique as variáveis ANDREIA_KV_...');
 }
 
 const KEY = 'petbanho:agendamentos';
