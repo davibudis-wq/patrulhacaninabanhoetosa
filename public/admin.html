@@ -3,20 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PetBanho — Painel</title>
+  <title>Painel Administrativo — Patrulha Canina Banho e Tosa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+
   <header class="topo">
-    <a class="logo" href="/">🐾 PetBanho <small>Admin</small></a>
-    <nav><a href="/">← Site</a></nav>
+    <a class="logo" href="/">
+      <img src="/imgs/Creditos.png" alt="DbAgendas" style="height:34px; width:auto;" onerror="this.style.display='none'">
+      <span>Painel Admin</span>
+    </a>
+    <nav>
+      <a href="/" class="btn-admin-nav">← Voltar ao Site</a>
+    </nav>
   </header>
 
   <main class="container wide">
-    <h1>Agendamentos</h1>
+    <section class="admin-topo">
+      <div>
+        <h1>📋 Agenda por Horário</h1>
+        <p class="admin-sub">Organize os pets separados por dia e horário.</p>
+      </div>
+    </section>
 
     <div class="card filtros">
-      <input type="date" id="filtro-data">
+      <input type="date" id="filtro-data" title="Filtrar por dia">
       <select id="filtro-status">
         <option value="">Todos os status</option>
         <option value="pendente">Pendente</option>
@@ -24,23 +38,15 @@
         <option value="concluido">Concluído</option>
         <option value="cancelado">Cancelado</option>
       </select>
-      <button id="btn-atualizar" class="btn-secundario">Atualizar</button>
+      <button id="btn-hoje" class="btn-secundario" type="button">Hoje</button>
+      <button id="btn-todos" class="btn-secundario" type="button">Todos os dias</button>
+      <button id="btn-atualizar" class="btn-secundario" type="button">🔄 Atualizar</button>
     </div>
 
     <div id="resumo" class="resumo"></div>
 
-    <div class="card table-wrap">
-      <table class="tabela">
-        <thead>
-          <tr>
-            <th>Data/Hora</th><th>Pet</th><th>Tutor</th><th>Serviço</th>
-            <th>Valor</th><th>Status</th><th>Ações</th>
-          </tr>
-        </thead>
-        <tbody id="tbody">
-          <tr><td colspan="7" class="aviso">Carregando...</td></tr>
-        </tbody>
-      </table>
+    <div id="agendaContainer" class="agenda-container">
+      <div class="card"><p class="aviso">Carregando agenda...</p></div>
     </div>
   </main>
 
