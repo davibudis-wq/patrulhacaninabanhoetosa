@@ -14,7 +14,6 @@ function hojeISO() {
 }
 const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-// Remove "(A partir de R$ ...)" do nome para não repetir o preço
 function limparNome(nome) {
   if (!nome) return '';
   return String(nome)
@@ -53,7 +52,6 @@ async function init() {
   } catch { $('#servicos').innerHTML = '<p class="aviso">Erro ao carregar serviços.</p>'; return; }
 
   renderServicos();
-  renderDestaque();
 
   const dataEl = $('#data');
   dataEl.min = hojeISO();
@@ -92,40 +90,6 @@ function renderServicos() {
             </div>
             <span class="dur">⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
           </label>
-        `).join('')}
-      </div>
-    </div>
-  `).join('');
-}
-
-/* ===== 8. SERVIÇOS EM DESTAQUE (ESTILO CARDÁPIO / TABELA) ===== */
-function renderDestaque() {
-  const box = $('#destaqueServicos');
-  if (!box) return;
-
-  const grupos = {};
-  servicos.forEach(s => { const c = categorizar(s); (grupos[c] = grupos[c] || []).push(s); });
-
-  const ordem = ['Banhos', 'Banho e Tosa', 'Cortes & Cuidados'];
-  const cats = Object.keys(grupos).sort((a, b) => {
-    const ia = ordem.indexOf(a), ib = ordem.indexOf(b);
-    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-  });
-
-  const icones = { 'Banhos': '🛁', 'Banho e Tosa': '✂️', 'Cortes & Cuidados': '🐾' };
-
-  box.innerHTML = cats.map(cat => `
-    <div class="menu-categoria">
-      <h3 class="menu-cat-title">${icones[cat] || '✨'} ${cat}</h3>
-      <div class="menu-lista">
-        ${grupos[cat].map(s => `
-          <div class="menu-item">
-            <div class="menu-info">
-              <strong>${limparNome(s.nome)}</strong>
-              <span>⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
-            </div>
-            <div class="menu-preco">${formatarPreco(s.preco)}</div>
-          </div>
         `).join('')}
       </div>
     </div>
