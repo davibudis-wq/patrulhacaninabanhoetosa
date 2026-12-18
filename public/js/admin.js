@@ -400,7 +400,6 @@ Vamos conversar sobre o agendamento do(a) *${ag.pet || 'seu pet'}*${ag.data ? ` 
         return;
       }
 
-      /* ✓ CONFIRMAR / ✔ CONCLUIR / ✕ CANCELAR / ↩ REABRIR */
       if (acao === 'cancelado' && !confirm('Cancelar APENAS o agendamento deste pet?')) return;
 
       const r = await apiFetch('/api/agendamentos/' + encodeURIComponent(id), {
@@ -409,6 +408,7 @@ Vamos conversar sobre o agendamento do(a) *${ag.pet || 'seu pet'}*${ag.data ? ` 
         body: JSON.stringify({ status: acao })
       });
 
+      /* ✓ CONFIRMAR: abre WhatsApp com mensagem de confirmação */
       if (r.ok && acao === 'confirmado' && ag) {
         const dataFmt = fmtData(ag.data);
         const precoTexto = isNaN(Number(ag.preco))
@@ -429,6 +429,24 @@ Vamos conversar sobre o agendamento do(a) *${ag.pet || 'seu pet'}*${ag.data ? ` 
 Qualquer dúvida é só responder esta mensagem!`;
 
         const link = criarLinkWhatsApp(ag.telefone, textoConfirmacao);
+        if (link) window.open(link, '_blank');
+      }
+
+      /* ✅ FINALIZADO: avisa o cliente que o pet está pronto para buscar */
+      if (r.ok && acao === 'concluido' && ag) {
+        const precoTexto = isNaN(Number(ag.preco)) ? ag.preco : brl(ag.preco);
+
+        const textoFinalizado =
+`Olá, ${ag.tutor}! 🐾 *Patrulha Canina Banho e Tosa*
+
+✅ O banho e tosa do(a) *${ag.pet}* está *FINALIZADO* e prontinho! 🎉
+
+🛁 *Serviço:* ${ag.servico}
+💰 *Valor:* ${precoTexto}
+
+Já pode vir buscar! Estamos te esperando. 🐶💚`;
+
+        const link = criarLinkWhatsApp(ag.telefone, textoFinalizado);
         if (link) window.open(link, '_blank');
       }
 
@@ -547,6 +565,8 @@ function renderPetCard(a) {
     ? `https://wa.me/${telLimpo.startsWith('55') ? telLimpo : '55' + telLimpo}`
     : '#';
 
+  const statusLabel = a.status === 'concluido' ? 'finalizado' : a.status;
+
   return `
     <div class="pet-card-admin status-${a.status}">
       <div class="pet-card-top">
@@ -554,7 +574,7 @@ function renderPetCard(a) {
           <strong class="pet-nome">🐶 ${a.pet || 'Pet'}</strong>
           ${a.porte ? `<span class="pet-porte">(${a.porte})</span>` : ''}
         </div>
-        <span class="tag ${a.status}">${a.status}</span>
+        <span class="tag ${a.status}">${statusLabel}</span>
       </div>
 
       <div class="pet-info">
@@ -568,7 +588,7 @@ function renderPetCard(a) {
 
       <div class="pet-acoes">
         ${a.status !== 'confirmado' ? `<button data-acao="confirmado" data-id="${a.id}">✓ Confirmar</button>` : ''}
-        ${a.status !== 'concluido' ? `<button data-acao="concluido" data-id="${a.id}">✔ Concluir</button>` : ''}
+        ${a.status !== 'concluido' ? `<button data-acao="concluido" data-id="${a.id}">✅ Finalizado</button>` : ''}
         ${a.status !== 'cancelado'
           ? `<button data-acao="cancelado" data-id="${a.id}">✕ Cancelar</button>`
           : `<button data-acao="pendente" data-id="${a.id}">↩ Reabrir</button>`
