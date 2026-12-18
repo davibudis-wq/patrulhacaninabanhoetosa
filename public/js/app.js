@@ -1,48 +1,49 @@
 const $ = (s) => document.querySelector(s);
-let servicos = [], servicoId = null;
-let categoriaAtiva = null;
+const $$ = (s) => document.querySelectorAll(s);
 
-// ⚠️ ALTERE AQUI O NÚMERO DO WHATSAPP DA LOJA (55 + DDD + número)
-const WHATSAPP_LOJA = "5516988300194";
+const WHATSAPP_LOJA = "5516988300198";
 
+let servicos = [];
+let servicosSelecionados = new Set();
+
+/* ===== UTIL ===== */
 function hojeISO() {
   const d = new Date();
   const off = d.getTimezoneOffset() * 60000;
   return new Date(d - off).toISOString().slice(0, 10);
 }
-
 const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-function formatarPreco(preco) {
-  if (isNaN(Number(preco))) return preco || 'Sob consulta';
-  return 'A partir de ' + brl(preco);
+function formatarPreco(p) {
+  if (isNaN(Number(p))) return p || 'Sob consulta';
+  return 'A partir de ' + brl(p);
 }
+const fmtData = (d) => d ? d.split('-').reverse().join('/') : '';
 
 function categorizar(s) {
   if (s.categoria) return s.categoria;
-  const nome = (s.nome || '').toLowerCase();
-  const id = (s.id || '').toLowerCase();
-
-  if (id.includes('tosa') || nome.includes('tosa')) return 'Banho e Tosa';
-  if (id.includes('banho') || nome.includes('banho')) return 'Banhos';
+  const txt = ((s.id || '') + ' ' + (s.nome || '')).toLowerCase();
+  if (txt.includes('banho') && txt.includes('tosa')) return 'Banho e Tosa';
+  if (txt.includes('tosa') || txt.includes('corte') || txt.includes('unha') || txt.includes('dentaria') || txt.includes('escovacao')) return 'Cortes & Cuidados';
+  if (txt.includes('banho')) return 'Banhos';
   return 'Cortes & Cuidados';
 }
 
+function linkCancelar(id) {
+  return `${location.origin}/cancelar.html?id=${encodeURIComponent(id)}`;
+}
+
+/* ===== INIT ===== */
 async function init() {
   try {
     let lista = await (await fetch('/api/servicos')).json();
-
-    // Remove Táxi Dog caso ainda exista no config
     servicos = lista.filter(s => {
       const txt = ((s.id || '') + ' ' + (s.nome || '')).toLowerCase();
       return !txt.includes('taxi') && !txt.includes('táxi');
     });
-  } catch (e) {
-    $('#servicos').innerHTML = '<p class="aviso">Erro ao carregar serviços.</p>';
-    return;
-  }
+  } catch { $('#servicos').innerHTML = '<p class="aviso">Erro ao carregar serviços.</p>'; return; }
 
   renderServicos();
+  renderDestaque();
 
   const dataEl = $('#data');
   dataEl.min = hojeISO();
@@ -50,118 +51,117 @@ async function init() {
   dataEl.addEventListener('change', carregarHorarios);
 
   $('#form').addEventListener('submit', enviar);
+  $('#servicos').addEventListener('change', onServicoChange);
+  $('#formAvaliacao').addEventListener('submit', enviarAvaliacao);
 
-  // Delegação de evento: funciona mesmo trocando de aba
-  $('#servicos').addEventListener('change', (e) => {
-    if (e.target.name === 'servico') {
-      servicoId = e.target.value;
-      carregarHorarios();
-    }
-  });
+  carregarAvaliacoes();
+  carregarMeusAgendamentos();
 }
 
+/* ===== SERVIÇOS ===== */
 function renderServicos() {
   const grupos = {};
-  servicos.forEach(s => {
-    const cat = categorizar(s);
-    if (!grupos[cat]) grupos[cat] = [];
-    grupos[cat].push(s);
-  });
-
+  servicos.forEach(s => { const c = categorizar(s); (grupos[c] = grupos[c] || []).push(s); });
   const ordem = ['Banhos', 'Banho e Tosa', 'Cortes & Cuidados'];
-  const categorias = Object.keys(grupos).sort((a, b) => {
-    const ia = ordem.indexOf(a);
-    const ib = ordem.indexOf(b);
+  const cats = Object.keys(grupos).sort((a, b) => {
+    const ia = ordem.indexOf(a), ib = ordem.indexOf(b);
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
+  const icones = { 'Banhos': '🛁', 'Banho e Tosa': '✂️', 'Cortes & Cuidados': '🐾' };
 
-  if (!categorias.length) {
-    $('#servicos').innerHTML = '<p class="aviso">Nenhum serviço disponível.</p>';
+  $('#servicos').innerHTML = cats.map(cat => `
+    <div class="categoria-grupo">
+      <h4 class="categoria-titulo">${icones[cat] || '✨'} ${cat}</h4>
+      <div class="servicos-grid">
+        ${grupos[cat].map(s => `
+          <label class="servico-card">
+            <input type="checkbox" name="servico" value="${s.id}" data-duracao="${s.duracao}" data-preco="${s.preco}">
+            <div class="sc-top">
+              <strong>${s.nome}</strong>
+              <span class="preco">${formatarPreco(s.preco)}</span>
+            </div>
+            <span class="dur">⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
+          </label>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderDestaque() {
+  const box = $('#destaqueServicos');
+  if (!box) return;
+  const destaque = servicos.slice(0, 6);
+  box.innerHTML = destaque.map(s => `
+    <div class="destaque-card">
+      <strong>${s.nome}</strong>
+      <span class="preco">${formatarPreco(s.preco)}</span>
+      <small>⏱ ${s.duracao} min</small>
+    </div>
+  `).join('');
+}
+
+function onServicoChange(e) {
+  const chk = e.target;
+  if (chk.name !== 'servico') return;
+  if (chk.checked) servicosSelecionados.add(chk.value);
+  else servicosSelecionados.delete(chk.value);
+
+  atualizarResumo();
+  carregarHorarios();
+}
+
+function atualizarResumo() {
+  const box = $('#resumoSelecao');
+  if (!box) return;
+  if (!servicosSelecionados.size) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
     return;
   }
 
-  // Define a primeira categoria como ativa
-  if (!categoriaAtiva || !grupos[categoriaAtiva]) {
-    categoriaAtiva = categorias[0];
-  }
-
-  const icones = {
-    'Banhos': '🛁',
-    'Banho e Tosa': '✂️',
-    'Cortes & Cuidados': '🐾'
-  };
-
-  // Monta os botões das abas + área de conteúdo
-  $('#servicos').innerHTML = `
-    <div class="categorias-tabs">
-      ${categorias.map(cat => `
-        <button type="button"
-                class="cat-tab ${cat === categoriaAtiva ? 'active' : ''}"
-                data-cat="${cat}">
-          ${icones[cat] || '✨'} ${cat}
-        </button>
-      `).join('')}
-    </div>
-    <div id="servicos-conteudo" class="categoria-conteudo"></div>
-  `;
-
-  renderCategoriaAtiva(grupos);
-
-  // Clique nas abas
-  $('#servicos').querySelectorAll('.cat-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      categoriaAtiva = btn.dataset.cat;
-
-      $('#servicos').querySelectorAll('.cat-tab').forEach(b => {
-        b.classList.toggle('active', b.dataset.cat === categoriaAtiva);
-      });
-
-      renderCategoriaAtiva(grupos);
-    });
+  let dur = 0, preco = 0, nomes = [];
+  servicosSelecionados.forEach(id => {
+    const s = servicos.find(x => x.id === id);
+    if (s) { dur += Number(s.duracao || 0); preco += Number(s.preco || 0); nomes.push(s.nome); }
   });
-}
 
-function renderCategoriaAtiva(grupos) {
-  const lista = grupos[categoriaAtiva] || [];
-  const conteudo = $('#servicos-conteudo');
-  if (!conteudo) return;
-
-  conteudo.innerHTML = `
-    <div class="servicos-grid">
-      ${lista.map(s => `
-        <label class="servico-card ${servicoId === s.id ? 'selecionado' : ''}">
-          <input type="radio" name="servico" value="${s.id}" ${servicoId === s.id ? 'checked' : ''}>
-          <div class="sc-top">
-            <strong>${s.nome}</strong>
-            <span class="preco">${formatarPreco(s.preco)}</span>
-          </div>
-          <span class="dur">⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
-          <span class="nota-analise">* Valor final confirmado após análise do pet</span>
-        </label>
-      `).join('')}
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="resumo-linha">
+      <span>✅ ${servicosSelecionados.size} serviço(s) selecionado(s)</span>
+      <span>⏱ ${dur} min</span>
+      <span>💰 A partir de ${brl(preco)}</span>
     </div>
+    <small>${nomes.join(' + ')}</small>
   `;
 }
 
+/* ===== HORÁRIOS ===== */
 async function carregarHorarios() {
   const data = $('#data').value;
   const box = $('#horarios');
   $('#hora').value = '';
-  if (!servicoId || !data) {
-    box.innerHTML = '<p class="aviso">Escolha um serviço e uma data.</p>';
+
+  if (!servicosSelecionados.size || !data) {
+    box.innerHTML = '<p class="aviso">Escolha ao menos um serviço e uma data.</p>';
     return;
   }
   box.innerHTML = '<p class="aviso">Carregando...</p>';
+
   try {
-    const r = await fetch(`/api/agendamentos/horarios?data=${data}&servicoId=${servicoId}`);
+    const ids = [...servicosSelecionados].join(',');
+    const r = await fetch(`/api/agendamentos/horarios?data=${data}&servicoIds=${ids}`);
     const j = await r.json();
     if (j.fechado) { box.innerHTML = '<p class="aviso">Não atendemos nesse dia.</p>'; return; }
     const slots = j.slots || [];
     if (!slots.length) { box.innerHTML = '<p class="aviso">Sem horários disponíveis.</p>'; return; }
-    box.innerHTML = slots.map(s =>
-      `<button type="button" class="slot ${s.disponivel ? '' : 'off'}"
-        data-hora="${s.hora}" ${s.disponivel ? '' : 'disabled'}>${s.hora}</button>`
-    ).join('');
+
+    box.innerHTML = slots.map(s => `
+      <button type="button" class="slot ${s.disponivel ? '' : 'off'}"
+        data-hora="${s.hora}" ${s.disponivel ? '' : 'disabled'} title="${s.motivo || ''}">${s.hora}</button>
+    `).join('');
+
     box.querySelectorAll('.slot:not(.off)').forEach(b => {
       b.addEventListener('click', () => {
         box.querySelectorAll('.slot').forEach(x => x.classList.remove('sel'));
@@ -169,20 +169,20 @@ async function carregarHorarios() {
         $('#hora').value = b.dataset.hora;
       });
     });
-  } catch {
-    box.innerHTML = '<p class="aviso">Erro ao carregar horários.</p>';
-  }
+  } catch { box.innerHTML = '<p class="aviso">Erro ao carregar horários.</p>'; }
 }
 
+/* ===== ENVIAR AGENDAMENTO ===== */
 async function enviar(e) {
   e.preventDefault();
   const msg = $('#msg');
   msg.innerHTML = '';
-  if (!servicoId) return mostrar('Escolha um serviço.', 'erro');
+
+  if (!servicosSelecionados.size) return mostrar('Escolha ao menos um serviço.', 'erro');
   if (!$('#hora').value) return mostrar('Escolha um horário.', 'erro');
 
   const payload = {
-    servicoId,
+    servicoIds: [...servicosSelecionados],
     data: $('#data').value,
     hora: $('#hora').value,
     tutor: $('#tutor').value.trim(),
@@ -205,10 +205,11 @@ async function enviar(e) {
     if (!r.ok) throw new Error(j.erro || 'Erro ao agendar.');
 
     const ag = j.agendamento;
-    const dataFmt = ag.data.split('-').reverse().join('/');
+    const dataFmt = fmtData(ag.data);
     const precoTexto = isNaN(Number(ag.preco))
       ? ag.preco
       : `A partir de ${brl(ag.preco)} (confirmado após análise do pet)`;
+    const linkCanc = linkCancelar(ag.id);
 
     const textoZap =
 `Olá! Acabei de fazer um agendamento pelo site 🐾
@@ -219,34 +220,35 @@ async function enviar(e) {
 🕐 *Horário:* ${ag.hora}
 💰 *Valor:* ${precoTexto}
 👤 *Tutor:* ${ag.tutor}
-📱 *Telefone:* ${ag.telefone}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}`;
+📱 *Telefone:* ${ag.telefone}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}
+
+🔗 Para cancelar depois, use: ${linkCanc}`;
 
     const linkZap = `https://wa.me/${WHATSAPP_LOJA}?text=${encodeURIComponent(textoZap)}`;
 
     msg.className = 'sucesso';
     msg.innerHTML = `
       <p style="font-size:1.05rem; margin-bottom:10px;">
-        ✅ <strong>Agendamento recebido!</strong> Envie a mensagem abaixo no WhatsApp:
+        ✅ <strong>Agendamento recebido!</strong> Envie a mensagem no WhatsApp:
       </p>
       <div class="zap-preview">${textoZap.replace(/\n/g, '<br>')}</div>
-      <a href="${linkZap}" target="_blank" class="btn-zap-enviar">
-        📲 Abrir WhatsApp e Enviar Mensagem
-      </a>
+      <a href="${linkZap}" target="_blank" class="btn-zap-enviar">📲 Abrir WhatsApp e Enviar Mensagem</a>
       <p style="font-size:0.85rem; color:#166534; margin-top:8px;">
-        * O valor final será confirmado após a análise do pet.
+        * O valor final será confirmado após análise do pet.
       </p>
     `;
 
     setTimeout(() => window.open(linkZap, '_blank'), 400);
 
+    salvarMeuAgendamento(ag);
+
     e.target.reset();
-    servicoId = null;
+    servicosSelecionados.clear();
     $('#hora').value = '';
     $('#horarios').innerHTML = '<p class="aviso">Escolha um serviço e uma data.</p>';
     $('#data').value = hojeISO();
-
-    // Recarrega a aba atual para limpar o check
-    renderServicos();
+    atualizarResumo();
+    carregarMeusAgendamentos();
   } catch (err) {
     mostrar(err.message, 'erro');
   } finally {
@@ -258,6 +260,121 @@ function mostrar(txt, tipo) {
   const msg = $('#msg');
   msg.className = tipo;
   msg.innerHTML = txt;
+}
+
+/* ===== MEUS AGENDAMENTOS ===== */
+const MEUS_KEY = 'petbanho_meus_agendamentos';
+
+function salvarMeuAgendamento(ag) {
+  try {
+    const lista = JSON.parse(localStorage.getItem(MEUS_KEY) || '[]');
+    lista.unshift({
+      id: ag.id, pet: ag.pet, data: ag.data, hora: ag.hora,
+      servico: ag.servico, status: ag.status, preco: ag.preco
+    });
+    localStorage.setItem(MEUS_KEY, JSON.stringify(lista.slice(0, 20)));
+  } catch {}
+}
+
+async function carregarMeusAgendamentos() {
+  const box = $('#meusAgendamentos');
+  if (!box) return;
+
+  let lista = [];
+  try { lista = JSON.parse(localStorage.getItem(MEUS_KEY) || '[]'); } catch {}
+
+  if (!lista.length) {
+    box.innerHTML = '<p class="aviso">Você ainda não fez agendamentos neste aparelho.</p>';
+    return;
+  }
+
+  // Busca status atualizado de cada
+  const atualizados = await Promise.all(lista.map(async (item) => {
+    try {
+      const r = await fetch(`/api/agendamentos/publico/${encodeURIComponent(item.id)}`);
+      if (!r.ok) return null;
+      const ag = await r.json();
+      return { ...item, ...ag };
+    } catch { return item; }
+  }));
+
+  const filtrados = atualizados.filter(Boolean);
+  localStorage.setItem(MEUS_KEY, JSON.stringify(filtrados));
+
+  box.innerHTML = filtrados.map(ag => {
+    const badge = ag.status === 'cancelado' ? '❌ Cancelado' :
+                  ag.status === 'concluido' ? '✅ Finalizado' :
+                  ag.status === 'confirmado' ? '🟢 Confirmado' : '🟡 Pendente';
+    const podeCancelar = ['pendente', 'confirmado'].includes(ag.status);
+    return `
+      <div class="meu-ag-card ${ag.status === 'cancelado' ? 'cancelado' : ''}">
+        <strong>🐶 ${ag.pet}</strong>
+        <span class="tag ${ag.status}">${badge}</span>
+        <p>${ag.servico}</p>
+        <p>📅 ${fmtData(ag.data)} às ${ag.hora}</p>
+        ${podeCancelar ? `<button type="button" class="btn-cancelar-meu" data-id="${ag.id}">Cancelar</button>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  box.querySelectorAll('.btn-cancelar-meu').forEach(b => {
+    b.addEventListener('click', async () => {
+      if (!confirm('Cancelar este agendamento?')) return;
+      const r = await fetch(`/api/agendamentos/publico/${encodeURIComponent(b.dataset.id)}/cancelar`, { method: 'POST' });
+      if (r.ok) { alert('✅ Cancelado!'); carregarMeusAgendamentos(); }
+      else { const j = await r.json(); alert('❌ ' + (j.erro || 'Erro.')); }
+    });
+  });
+}
+
+/* ===== AVALIAÇÕES ===== */
+async function carregarAvaliacoes() {
+  const box = $('#listaAvaliacoes');
+  if (!box) return;
+  try {
+    const lista = await (await fetch('/api/avaliacoes')).json();
+    if (!lista.length) { box.innerHTML = '<p class="aviso">Seja o primeiro a avaliar! ⭐</p>'; return; }
+
+    box.innerHTML = lista.map(av => `
+      <div class="avaliacao-card">
+        <div class="av-top">
+          <strong>${av.nome}</strong>
+          <span class="av-estrelas">${'⭐'.repeat(av.estrelas)}</span>
+        </div>
+        <p>${av.texto.replace(/</g, '&lt;')}</p>
+      </div>
+    `).join('');
+  } catch {
+    box.innerHTML = '<p class="aviso">Erro ao carregar avaliações.</p>';
+  }
+}
+
+async function enviarAvaliacao(e) {
+  e.preventDefault();
+  const nome = $('#avNome').value.trim();
+  const estrelas = Number($('#avEstrelas').value);
+  const texto = $('#avTexto').value.trim();
+
+  if (!nome || !texto) return;
+
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+
+  try {
+    const r = await fetch('/api/avaliacoes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome, estrelas, texto })
+    });
+    if (!r.ok) { const j = await r.json(); throw new Error(j.erro || 'Erro.'); }
+    alert('✅ Obrigado pela avaliação!');
+    e.target.reset();
+    carregarAvaliacoes();
+  } catch (err) {
+    alert('❌ ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Publicar avaliação';
+  }
 }
 
 init();
