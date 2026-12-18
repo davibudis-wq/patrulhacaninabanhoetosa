@@ -3,22 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Patrulha Canina Banho E Tosa</title>
+  <title>Patrulha Canina — Banho e Tosa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 
-  <!-- TOPO -->
   <header class="topo">
     <a class="logo" href="/">
-      <img src="/imgs/Creditos.png" alt="DbAgendas" style="height:36px; width:auto; object-fit:contain;" onerror="this.style.display='none'">
+      <img src="/imgs/Creditos.png" alt="DbAgendas" onerror="this.style.display='none'">
       <span>DbAgendas</span>
     </a>
     <nav>
-      <a href="/admin.html" class="btn-admin-nav">Painel Admin</a>
+      <a href="#servicos-destaque">Serviços</a>
+      <a href="#avaliacoes">Avaliações</a>
+      <a href="#faq">Dúvidas</a>
+      <a href="#contato">Contato</a>
+      <a href="/admin.html" class="btn-admin-nav">Admin</a>
     </nav>
   </header>
 
@@ -29,30 +31,60 @@
       <div class="hero-card">
         <span class="hero-badge">✨ Estética Animal & Cuidado VIP</span>
         <div class="hero-img-wrap">
-          <img src="/imgs/logo.png" 
-               alt="Patrulha Canina Banho e Tosa" 
-               class="hero-img">
+          <img src="/imgs/logo.png" alt="Patrulha Canina" class="hero-img">
         </div>
         <h1>Agende o banho & tosa do seu pet</h1>
         <p>Escolha o serviço, a data e pronto. Envie a confirmação direto no WhatsApp em segundos. 🐶</p>
-
         <div class="hero-tags">
           <span>🛁 Produtos hipoalergênicos</span>
           <span>✂️ Profissionais dedicados</span>
           <span>📲 Confirmação rápida</span>
         </div>
+        <div style="margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <a href="#agendar" class="btn-hero-primario">📅 Agendar agora</a>
+          <a href="#servicos-destaque" class="btn-hero-outline">Ver serviços e preços</a>
+        </div>
       </div>
     </section>
 
-    <!-- FORMULÁRIO DE AGENDAMENTO -->
-    <form id="form" class="card form-card">
+    <!-- 8. SERVIÇOS EM DESTAQUE -->
+    <section id="servicos-destaque" class="section-block">
+      <h2 class="section-title">💰 Serviços & Preços</h2>
+      <p class="section-sub">Todos os valores são <strong>a partir de</strong> e confirmados após análise do pet.</p>
+      <div id="destaqueServicos" class="destaque-grid">
+        <p class="aviso">Carregando...</p>
+      </div>
+      <p style="text-align:center; margin-top:16px;">
+        <a href="#agendar" class="btn-secundario">Agendar agora ↓</a>
+      </p>
+    </section>
+
+    <!-- 6. GALERIA -->
+    <section id="galeria" class="section-block">
+      <h2 class="section-title">📸 Nossos pets atendidos</h2>
+      <p class="section-sub">Um pouquinho do dia a dia da Patrulha Canina.</p>
+      <div class="galeria">
+        <img src="/imgs/galeria/1.jpg" alt="Pet 1" onerror="this.src='https://placehold.co/400x400/0d9488/fff?text=🐶'">
+        <img src="/imgs/galeria/2.jpg" alt="Pet 2" onerror="this.src='https://placehold.co/400x400/14b8a6/fff?text=🐕'">
+        <img src="/imgs/galeria/3.jpg" alt="Pet 3" onerror="this.src='https://placehold.co/400x400/0f766e/fff?text=🐩'">
+        <img src="/imgs/galeria/4.jpg" alt="Pet 4" onerror="this.src='https://placehold.co/400x400/0d9488/fff?text=🐕‍🦺'">
+      </div>
+    </section>
+
+    <!-- AGENDAMENTO -->
+    <form id="form" class="card form-card section-block" style="scroll-margin-top:80px;" id="agendar">
+      <h2 class="section-title" style="text-align:center; margin-bottom:6px;">📅 Agendamento Online</h2>
+      <p class="section-sub" style="text-align:center; margin-bottom:22px;">
+        Selecione <strong>um ou mais serviços</strong>. O total é somado automaticamente.
+      </p>
 
       <fieldset class="step-block">
-        <legend><span>1</span> Escolha o serviço</legend>
+        <legend><span>1</span> Escolha o(s) serviço(s)</legend>
         <p class="aviso-analise">
-          ⚠️ Os valores exibidos são <strong>a partir de</strong> e o valor final é <strong>confirmado após a análise do pet</strong>.
+          ⚠️ Os valores são <strong>a partir de</strong> e o valor final é <strong>confirmado após a análise do pet</strong>.
         </p>
         <div id="servicos" class="servicos"></div>
+        <div id="resumoSelecao" class="resumo-selecao hidden"></div>
       </fieldset>
 
       <fieldset class="step-block">
@@ -64,7 +96,7 @@
         <div class="horarios-wrap">
           <label>Horários disponíveis</label>
           <div id="horarios" class="horarios">
-            <p class="aviso">Escolha um serviço e uma data para ver os horários.</p>
+            <p class="aviso">Escolha um serviço e uma data.</p>
           </div>
         </div>
         <input type="hidden" id="hora">
@@ -97,7 +129,7 @@
         </div>
         <div class="form-group">
           <label for="observacoes">Observações (opcional)</label>
-          <textarea id="observacoes" rows="2" placeholder="Ex: pet reativo, pelagem com nós, preferências..."></textarea>
+          <textarea id="observacoes" rows="2" placeholder="Ex: pet reativo, pelagem com nós..."></textarea>
         </div>
       </fieldset>
 
@@ -109,9 +141,104 @@
       <div id="msg"></div>
     </form>
 
+    <!-- 5. MEUS AGENDAMENTOS -->
+    <section id="meus-agendamentos" class="section-block">
+      <h2 class="section-title">🐶 Meus agendamentos</h2>
+      <p class="section-sub">Salvos neste aparelho. Clique para ver ou cancelar.</p>
+      <div id="meusAgendamentos" class="meus-agendamentos">
+        <p class="aviso">Você ainda não fez agendamentos neste aparelho.</p>
+      </div>
+    </section>
+
+    <!-- 7. AVALIAÇÕES -->
+    <section id="avaliacoes" class="section-block">
+      <h2 class="section-title">⭐ Avaliações dos tutores</h2>
+      <p class="section-sub">Deixe sua opinião sobre o atendimento.</p>
+
+      <form id="formAvaliacao" class="card">
+        <div class="grid2">
+          <div class="form-group">
+            <label>Seu nome *</label>
+            <input type="text" id="avNome" placeholder="Ex: Maria Silva (Tutora do Max)" required>
+          </div>
+          <div class="form-group">
+            <label>Nota *</label>
+            <select id="avEstrelas">
+              <option value="5">⭐⭐⭐⭐⭐ Excelente</option>
+              <option value="4">⭐⭐⭐⭐ Muito bom</option>
+              <option value="3">⭐⭐⭐ Bom</option>
+              <option value="2">⭐⭐ Regular</option>
+              <option value="1">⭐ Ruim</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Comentário *</label>
+          <textarea id="avTexto" rows="3" placeholder="Conte como foi a experiência..." required></textarea>
+        </div>
+        <button type="submit" class="btn-primario">Publicar avaliação</button>
+      </form>
+
+      <div id="listaAvaliacoes" class="avaliacoes-lista">
+        <p class="aviso">Carregando avaliações...</p>
+      </div>
+    </section>
+
+    <!-- 9. FAQ -->
+    <section id="faq" class="section-block">
+      <h2 class="section-title">❓ Dúvidas frequentes</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Quais as formas de pagamento?</summary>
+          <p>Aceitamos Pix, dinheiro e cartão (débito e crédito). O pagamento é feito no momento da retirada do pet.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Preciso levar toalha?</summary>
+          <p>Não! Nós fornecemos todos os produtos, toalhas e equipamentos necessários.</p>
+        </details>
+        <details class="faq-item">
+          <summary>E se meu pet for reativo?</summary>
+          <p>Sem problema — temos experiência com pets reativos. Avise na observação do agendamento para preparar o manejo adequado.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Quanto tempo demora o atendimento?</summary>
+          <p>Depende do serviço. Banhos costumam levar de 1h a 2h; banho + tosa pode levar até 2h30. Você recebe mensagem no WhatsApp quando estiver pronto.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Posso cancelar ou remarcar?</summary>
+          <p>Sim. Use o link de cancelamento que enviamos na confirmação do WhatsApp, ou entre em contato direto com a Marina.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- 10. ENDEREÇO + MAPA -->
+    <section id="contato" class="section-block">
+      <h2 class="section-title">📍 Onde estamos</h2>
+      <div class="card contato-grid">
+        <div>
+          <p><strong>Banho e Tosa Patrulha Canina</strong></p>
+          <p style="color:var(--muted); margin:6px 0;">Ribeirão Preto — SP</p>
+          <p>📞 <a href="https://wa.me/5516988300198" target="_blank" style="color:var(--primaria-escura); font-weight:700; text-decoration:none;">(16) 98830-0198</a></p>
+          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="https://wa.me/5516988300198?text=Ol%C3%A1%20Marina!%20Tenho%20uma%20d%C3%BAvida." target="_blank" class="btn-whats">
+              💬 Chamar no WhatsApp
+            </a>
+            <a href="https://www.google.com/maps/search/?api=1&query=Ribeirao+Preto+SP+banho+e+tosa+patrulha+canina" target="_blank" class="btn-secundario" style="text-decoration:none;">
+              📍 Abrir no Maps
+            </a>
+          </div>
+        </div>
+        <div class="mapa">
+          <iframe
+            src="https://www.google.com/maps?q=Ribeir%C3%A3o%20Preto%20SP%20banho%20e%20tosa%20patrulha%20canina&output=embed"
+            width="100%" height="260" style="border:0; border-radius:12px;" loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- RODAPÉ -->
   <footer class="rodape-credito">
     <div class="credito-dev">
       <span>Desenvolvido por Davi Vrban Aquino Budis</span>
@@ -121,6 +248,11 @@
       </div>
     </div>
   </footer>
+
+  <!-- 11. BOTÃO FLUTUANTE WHATSAPP -->
+  <a href="https://wa.me/5516988300198?text=Ol%C3%A1!%20Vim%20pelo%20site%20e%20gostaria%20de%20falar." target="_blank" class="whats-float" aria-label="Falar no WhatsApp">
+    💬
+  </a>
 
   <script src="/js/app.js"></script>
 </body>
