@@ -2,7 +2,7 @@ const { Redis } = require('@upstash/redis');
 
 let redis = null;
 let usandoMemoria = false;
-const memCache = { dados: [], config: null };
+const memCache = { dados: [], config: null, avaliacoes: [] };
 
 const url =
   process.env.KV_REST_API_URL ||
@@ -20,20 +20,19 @@ const token =
 
 if (url && token) {
   redis = new Redis({ url, token });
-  console.log('📦 Storage: Redis conectado com sucesso.');
+  console.log('📦 Storage: Redis conectado.');
 } else {
   usandoMemoria = true;
-  console.warn('⚠️ Storage: MEMÓRIA (Redis não encontrado). Verifique as variáveis KV_REST_API_URL / KV_REST_API_TOKEN.');
+  console.warn('⚠️ Storage: MEMÓRIA.');
 }
 
 const KEY_AG = 'petbanho:agendamentos';
 const KEY_CFG = 'petbanho:agenda_config';
+const KEY_AV = 'petbanho:avaliacoes';
 
 function parseSafe(raw) {
   if (!raw) return null;
-  if (typeof raw === 'string') {
-    try { return JSON.parse(raw); } catch { return null; }
-  }
+  if (typeof raw === 'string') { try { return JSON.parse(raw); } catch { return null; } }
   return raw;
 }
 
@@ -43,41 +42,43 @@ async function ler() {
       const raw = await redis.get(KEY_AG);
       const v = parseSafe(raw);
       return Array.isArray(v) ? v : [];
-    } catch (e) {
-      console.error('Redis ler erro:', e.message);
-      return [];
-    }
+    } catch (e) { console.error('Redis ler:', e.message); return []; }
   }
   return memCache.dados;
 }
 
 async function salvar(lista) {
-  if (redis) {
-    await redis.set(KEY_AG, JSON.stringify(lista));
-    return;
-  }
+  if (redis) return redis.set(KEY_AG, JSON.stringify(lista));
   memCache.dados = lista;
 }
 
 async function lerConfig() {
   if (redis) {
-    try {
-      const raw = await redis.get(KEY_CFG);
-      return parseSafe(raw);
-    } catch (e) {
-      console.error('Redis lerConfig erro:', e.message);
-      return null;
-    }
+    try { return parseSafe(await redis.get(KEY_CFG)); }
+    catch (e) { console.error('Redis lerConfig:', e.message); return null; }
   }
   return memCache.config;
 }
 
 async function salvarConfig(cfg) {
-  if (redis) {
-    await redis.set(KEY_CFG, JSON.stringify(cfg));
-    return;
-  }
+  if (redis) return redis.set(KEY_CFG, JSON.stringify(cfg));
   memCache.config = cfg;
+}
+
+async function lerAvaliacoes() {
+  if (redis) {
+    try {
+      const raw = await redis.get(KEY_AV);
+      const v = parseSafe(raw);
+      return Array.isArray(v) ? v : [];
+    } catch (e) { console.error('Redis lerAval:', e.message); return []; }
+  }
+  return memCache.avaliacoes;
+}
+
+async function salvarAvaliacoes(lista) {
+  if (redis) return redis.set(KEY_AV, JSON.stringify(lista));
+  memCache.avaliacoes = lista;
 }
 
 let fila = Promise.resolve();
@@ -88,10 +89,7 @@ function comLock(fn) {
 }
 
 module.exports = {
-  ler,
-  salvar,
-  lerConfig,
-  salvarConfig,
-  comLock,
-  usandoMemoria
+  ler, salvar, lerConfig, salvarConfig,
+  lerAvaliacoes, salvarAvaliacoes,
+  comLock, usandoMemoria
 };
