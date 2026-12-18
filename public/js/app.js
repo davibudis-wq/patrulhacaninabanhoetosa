@@ -1,7 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
 
-const WHATSAPP_LOJA = "5516988300198";
+const WHATSAPP_LOJA = "5516988300194";
 
 let servicos = [];
 let servicosSelecionados = new Set();
@@ -13,6 +13,16 @@ function hojeISO() {
   return new Date(d - off).toISOString().slice(0, 10);
 }
 const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+// Remove "(A partir de R$ ...)" do nome para não repetir o preço
+function limparNome(nome) {
+  if (!nome) return '';
+  return String(nome)
+    .replace(/\s*\(\s*a\s*partir\s*de[^)]*\)\s*/gi, '')
+    .replace(/\s*a\s*partir\s*de\s*R\$.*$/gi, '')
+    .trim();
+}
+
 function formatarPreco(p) {
   if (isNaN(Number(p))) return p || 'Sob consulta';
   return 'A partir de ' + brl(p);
@@ -58,7 +68,7 @@ async function init() {
   carregarMeusAgendamentos();
 }
 
-/* ===== SERVIÇOS ===== */
+/* ===== SERVIÇOS NO FORMULÁRIO ===== */
 function renderServicos() {
   const grupos = {};
   servicos.forEach(s => { const c = categorizar(s); (grupos[c] = grupos[c] || []).push(s); });
@@ -77,7 +87,7 @@ function renderServicos() {
           <label class="servico-card">
             <input type="checkbox" name="servico" value="${s.id}" data-duracao="${s.duracao}" data-preco="${s.preco}">
             <div class="sc-top">
-              <strong>${s.nome}</strong>
+              <strong>${limparNome(s.nome)}</strong>
               <span class="preco">${formatarPreco(s.preco)}</span>
             </div>
             <span class="dur">⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
@@ -88,15 +98,36 @@ function renderServicos() {
   `).join('');
 }
 
+/* ===== 8. SERVIÇOS EM DESTAQUE (ESTILO CARDÁPIO / TABELA) ===== */
 function renderDestaque() {
   const box = $('#destaqueServicos');
   if (!box) return;
-  const destaque = servicos.slice(0, 6);
-  box.innerHTML = destaque.map(s => `
-    <div class="destaque-card">
-      <strong>${s.nome}</strong>
-      <span class="preco">${formatarPreco(s.preco)}</span>
-      <small>⏱ ${s.duracao} min</small>
+
+  const grupos = {};
+  servicos.forEach(s => { const c = categorizar(s); (grupos[c] = grupos[c] || []).push(s); });
+
+  const ordem = ['Banhos', 'Banho e Tosa', 'Cortes & Cuidados'];
+  const cats = Object.keys(grupos).sort((a, b) => {
+    const ia = ordem.indexOf(a), ib = ordem.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  const icones = { 'Banhos': '🛁', 'Banho e Tosa': '✂️', 'Cortes & Cuidados': '🐾' };
+
+  box.innerHTML = cats.map(cat => `
+    <div class="menu-categoria">
+      <h3 class="menu-cat-title">${icones[cat] || '✨'} ${cat}</h3>
+      <div class="menu-lista">
+        ${grupos[cat].map(s => `
+          <div class="menu-item">
+            <div class="menu-info">
+              <strong>${limparNome(s.nome)}</strong>
+              <span>⏱ ${s.duracao ? s.duracao + ' min' : 'Sob consulta'}</span>
+            </div>
+            <div class="menu-preco">${formatarPreco(s.preco)}</div>
+          </div>
+        `).join('')}
+      </div>
     </div>
   `).join('');
 }
@@ -123,7 +154,7 @@ function atualizarResumo() {
   let dur = 0, preco = 0, nomes = [];
   servicosSelecionados.forEach(id => {
     const s = servicos.find(x => x.id === id);
-    if (s) { dur += Number(s.duracao || 0); preco += Number(s.preco || 0); nomes.push(s.nome); }
+    if (s) { dur += Number(s.duracao || 0); preco += Number(s.preco || 0); nomes.push(limparNome(s.nome)); }
   });
 
   box.classList.remove('hidden');
@@ -288,7 +319,6 @@ async function carregarMeusAgendamentos() {
     return;
   }
 
-  // Busca status atualizado de cada
   const atualizados = await Promise.all(lista.map(async (item) => {
     try {
       const r = await fetch(`/api/agendamentos/publico/${encodeURIComponent(item.id)}`);
