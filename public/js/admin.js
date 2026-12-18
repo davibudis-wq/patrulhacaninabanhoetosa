@@ -457,4 +457,154 @@ function renderAgenda(lista, dataFiltrada) {
       ? `Nenhum pet marcado para <strong>${fmtData(dataFiltrada)}</strong>.`
       : 'Nenhum agendamento encontrado.';
     container.innerHTML = `<div class="card"><p class="aviso">${msg}</p></div>`;
-    $('#res
+    $('#resumo').innerHTML = '';
+    return;
+  }
+
+  const ativos = lista.filter(a => a.status !== 'cancelado');
+  const total = ativos.reduce((s, a) => s + (Number(a.preco) || 0), 0);
+  $('#resumo').innerHTML = `
+    <div class="resumo-item"><span>${ativos.length}</span> agendamentos ativos</div>
+    <div class="resumo-item"><span>${brl(total)}</span> total estimado</div>
+  `;
+
+  const porData = {};
+  lista.forEach(a => {
+    const dia = a.data || 'Sem data';
+    const hora = a.hora || 'Sem horário';
+    if (!porData[dia]) porData[dia] = {};
+    if (!porData[dia][hora]) porData[dia][hora] = [];
+    porData[dia][hora].push(a);
+  });
+
+  const amanha = amanhaISO();
+  const diasOrdenados = Object.keys(porData).sort();
+
+  container.innerHTML = diasOrdenados.map(dia => {
+    const horarios = Object.keys(porData[dia]).sort();
+    const ehAmanha = dia === amanha;
+
+    return `
+      <section class="agenda-dia">
+        <div class="agenda-dia-header ${ehAmanha ? 'amanha' : ''}">
+          <h2>${ehAmanha ? '🔔 ' : '📅 '}${fmtData(dia)}${ehAmanha ? ' (amanhã)' : ''}</h2>
+          <span>${horarios.length} horário(s)</span>
+        </div>
+        <div class="agenda-horarios">
+          ${horarios.map(hora => {
+            const pets = porData[dia][hora];
+            return `
+              <div class="agenda-horario-bloco">
+                <div class="agenda-horario-titulo">
+                  <span>🕐 ${hora}</span>
+                  <small>${pets.length} pet(s)</small>
+                </div>
+                <div class="pets-grid">
+                  ${pets.map(a => renderPetCard(a, ehAmanha)).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+  }).join('');
+}
+
+function renderPetCard(a, ehAmanha) {
+  const telLimpo = String(a.telefone || '').replace(/\D/g, '');
+  const waLink = telLimpo ? `https://wa.me/${telLimpo.startsWith('55') ? telLimpo : '55' + telLimpo}` : '#';
+  const linkCanc = `${location.origin}/cancelar.html?id=${a.id}`;
+  const statusLabel = a.status === 'concluido' ? 'finalizado' : a.status;
+
+  return `
+    <div class="pet-card-admin status-${a.status} ${ehAmanha ? 'amanha' : ''}">
+      <div class="pet-card-top">
+        <div>
+          <strong class="pet-nome">🐶 ${a.pet || 'Pet'}</strong>
+          ${a.porte ? `<span class="pet-porte">(${a.porte})</span>` : ''}
+        </div>
+        <span class="tag ${a.status}">${statusLabel}</span>
+      </div>
+
+      <div class="pet-info">
+        <p><strong>Serviço:</strong> ${a.servico}</p>
+        <p><strong>Valor:</strong> ${brl(a.preco)}</p>
+        <p><strong>Tutor:</strong> ${a.tutor}</p>
+        <p><strong>WhatsApp:</strong> <a href="${waLink}" target="_blank">${a.telefone || '-'}</a></p>
+        <p><strong>Marcado em:</strong> ${formatarMarcadoEm(a.criadoEm)}</p>
+        ${a.observacoes ? `<p><strong>Obs:</strong> ${a.observacoes}</p>` : ''}
+        <p style="font-size:.7rem; color:var(--muted); margin-top:4px; word-break:break-all;">
+          🔗 <a href="${linkCanc}" target="_blank" style="color:var(--muted);">Link do cliente</a>
+        </p>
+      </div>
+
+      <div class="pet-acoes">
+        ${a.status !== 'confirmado' ? `<button data-acao="confirmado" data-id="${a.id}">✓ Confirmar</button>` : ''}
+        ${a.status !== 'concluido' ? `<button data-acao="concluido" data-id="${a.id}">✅ Finalizado</button>` : ''}
+        ${ehAmanha && a.status !== 'cancelado' ? `<button data-acao="lembrete" data-id="${a.id}">🔔 Lembrete</button>` : ''}
+        ${a.status !== 'cancelado'
+          ? `<button data-acao="cancelado" data-id="${a.id}">✕ Cancelar</button>`
+          : `<button data-acao="pendente" data-id="${a.id}">↩ Reabrir</button>`}
+        <button data-acao="notificar" data-id="${a.id}">💬 WhatsApp</button>
+        <button data-acao="excluir" data-id="${a.id}">🗑 Excluir</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ===== CONFIG ===== */
+async function carregarConfigAgenda() {
+  try {
+    const j = await (await apiFetch('/api/agenda/config')).json();
+    const cfg = j.config;
+    $('#cfgInicio').value = cfg.horarioFuncionamento.inicio;
+    $('#cfgFim').value = cfg.horarioFuncionamento.fim;
+    $('#cfgIntervalo').value = cfg.horarioFuncionamento.intervaloMin;
+    $$('.dia-check').forEach(chk => chk.checked = cfg.diasFuncionamento.includes(Number(chk.value)));
+    renderBloqueios(cfg.bloqueios || []);
+    renderExtras(cfg.horariosExtras || []);
+  } catch {}
+}
+
+function renderBloqueios(lista) {
+  const box = $('#listBloqueios'); if (!box) return;
+  if (!lista.length) { box.innerHTML = '<p class="aviso">Nenhum bloqueio.</p>'; return; }
+  box.innerHTML = lista.map(b => `
+    <div class="item-config">
+      <div><strong>📅 ${fmtData(b.data)}</strong> — ${b.diaTodo || b.hora === 'DIA_TODO' ? 'Dia inteiro' : b.hora}${b.motivo ? ` <span class="muted">(${b.motivo})</span>` : ''}</div>
+      <button type="button" class="btn-remove" data-remove-bloq="${b.id}">Remover</button>
+    </div>
+  `).join('');
+}
+
+function renderExtras(lista) {
+  const box = $('#listExtras'); if (!box) return;
+  if (!lista.length) { box.innerHTML = '<p class="aviso">Nenhum extra.</p>'; return; }
+  box.innerHTML = lista.map(e => `
+    <div class="item-config">
+      <div><strong>📅 ${fmtData(e.data)}</strong> — ⭐ ${e.hora}</div>
+      <button type="button" class="btn-remove" data-remove-extra="${e.id}">Remover</button>
+    </div>
+  `).join('');
+}
+
+async function atualizarPreview() {
+  const data = $('#prevData')?.value;
+  const servicoId = $('#prevServico')?.value;
+  const box = $('#previewSlots'); if (!box) return;
+  if (!data || !servicoId) { box.innerHTML = '<p class="aviso">Escolha data e serviço.</p>'; return; }
+  box.innerHTML = '<p class="aviso">Carregando...</p>';
+  try {
+    const r = await fetch(`/api/agendamentos/horarios?data=${data}&servicoIds=${servicoId}`);
+    const j = await r.json();
+    if (j.fechado || !j.slots?.length) { box.innerHTML = '<p class="aviso">Sem horários.</p>'; return; }
+    box.innerHTML = j.slots.map(s => {
+      let cls = '', label = `✅ ${s.hora}`;
+      if (s.bloqueado) { cls = 'slot-bloq'; label = `🚫 ${s.hora}`; }
+      else if (s.conflito) { cls = 'slot-ocup'; label = `🐶 ${s.hora}`; }
+      else if (s.extra) { label = `⭐ ${s.hora}`; }
+      return `<button type="button" class="slot-prev ${cls}" data-prev-hora="${s.hora}" data-bloqueado="${s.bloqueado ? '1' : '0'}" data-conflito="${s.conflito ? '1' : '0'}">${label}</button>`;
+    }).join('');
+  } catch { box.innerHTML = '<p class="aviso">Erro.</p>'; }
+}
