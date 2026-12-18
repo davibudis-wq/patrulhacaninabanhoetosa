@@ -18,18 +18,12 @@ function normalizarConfigAgenda(cfgDinamica) {
   const base = {
     horarioFuncionamento: { ...configEstatica.horarioFuncionamento },
     diasFuncionamento: [...configEstatica.diasFuncionamento],
-    datasFechadas: [],
-    bloqueios: [],
-    horariosExtras: []
+    datasFechadas: [], bloqueios: [], horariosExtras: []
   };
-
   if (!cfgDinamica || typeof cfgDinamica !== 'object') return base;
 
   return {
-    horarioFuncionamento: {
-      ...base.horarioFuncionamento,
-      ...(cfgDinamica.horarioFuncionamento || {})
-    },
+    horarioFuncionamento: { ...base.horarioFuncionamento, ...(cfgDinamica.horarioFuncionamento || {}) },
     diasFuncionamento: Array.isArray(cfgDinamica.diasFuncionamento)
       ? cfgDinamica.diasFuncionamento.map(Number)
       : base.diasFuncionamento,
@@ -46,20 +40,24 @@ function diaAberto(data, cfgAgenda) {
   return cfg.diasFuncionamento.includes(d.getDay());
 }
 
-function slotsDisponiveis(data, servico, agendamentos, cfgDinamica) {
+/**
+ * Aceita `duracaoOuServico` como número OU objeto {duracao}.
+ */
+function slotsDisponiveis(data, duracaoOuServico, agendamentos, cfgDinamica) {
+  const duracao = typeof duracaoOuServico === 'number'
+    ? duracaoOuServico
+    : Number(duracaoOuServico?.duracao || 60);
+
   const cfgAgenda = normalizarConfigAgenda(cfgDinamica);
   const abertoNormal = diaAberto(data, cfgAgenda);
   const cfg = cfgAgenda.horarioFuncionamento;
   const inicioDia = toMin(cfg.inicio);
   const fimDia = toMin(cfg.fim);
   const intervalo = Number(cfg.intervaloMin) || 60;
-  const duracao = Number(servico.duracao) || 60;
 
-  const doDia = (agendamentos || []).filter(
-    a => a.data === data && a.status !== 'cancelado'
-  );
-
+  const doDia = (agendamentos || []).filter(a => a.data === data && a.status !== 'cancelado');
   const extrasDia = cfgAgenda.horariosExtras.filter(e => e.data === data);
+
   const horas = [];
   const standardSet = new Set();
 
@@ -70,36 +68,23 @@ function slotsDisponiveis(data, servico, agendamentos, cfgDinamica) {
       standardSet.add(h);
     }
   }
-
-  extrasDia.forEach(e => {
-    if (e.hora && !horas.includes(e.hora)) horas.push(e.hora);
-  });
-
+  extrasDia.forEach(e => { if (e.hora && !horas.includes(e.hora)) horas.push(e.hora); });
   const horasOrdenadas = [...new Set(horas)].sort();
 
-  if (!horasOrdenadas.length) {
-    return { fechado: true, slots: [] };
-  }
+  if (!horasOrdenadas.length) return { fechado: true, slots: [] };
 
   const bloqueiosDia = cfgAgenda.bloqueios.filter(b => b.data === data);
-  const bloqueioDiaTodo = bloqueiosDia.some(
-    b => b.hora === 'DIA_TODO' || b.diaTodo === true
-  );
+  const bloqueioDiaTodo = bloqueiosDia.some(b => b.hora === 'DIA_TODO' || b.diaTodo === true);
 
   const slots = horasOrdenadas.map(hora => {
-    const bloq = bloqueiosDia.find(
-      b => b.hora === 'DIA_TODO' || b.diaTodo === true || b.hora === hora
-    );
-
+    const bloq = bloqueiosDia.find(b => b.hora === 'DIA_TODO' || b.diaTodo === true || b.hora === hora);
     const inicio = toMin(hora);
     const fim = inicio + duracao;
-
     const conflita = doDia.some(a => {
       const ai = toMin(a.hora);
       const af = ai + (Number(a.duracao) || 60);
       return inicio < af && fim > ai;
     });
-
     const bloqueado = Boolean(bloq) || bloqueioDiaTodo;
     const disponivel = !conflita && !bloqueado;
 
@@ -107,24 +92,10 @@ function slotsDisponiveis(data, servico, agendamentos, cfgDinamica) {
     if (bloqueado) motivo = (bloq && bloq.motivo) || 'Bloqueado pela loja';
     else if (conflita) motivo = 'Horário já ocupado';
 
-    return {
-      hora,
-      disponivel,
-      bloqueado,
-      conflito: conflita,
-      extra: !standardSet.has(hora),
-      motivo
-    };
+    return { hora, disponivel, bloqueado, conflito: conflita, extra: !standardSet.has(hora), motivo };
   });
 
   return { fechado: false, slots };
 }
 
-module.exports = {
-  toMin,
-  toHHMM,
-  dataValida,
-  normalizarConfigAgenda,
-  diaAberto,
-  slotsDisponiveis
-};
+module.exports = { toMin, toHHMM, dataValida, normalizarConfigAgenda, diaAberto, slotsDisponiveis };
