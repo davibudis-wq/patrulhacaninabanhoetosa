@@ -4,6 +4,7 @@ const $$ = (s) => document.querySelectorAll(s);
 const TOKEN_KEY = 'petbanho_admin_token';
 let token = sessionStorage.getItem(TOKEN_KEY) || '';
 let servicosCache = [];
+let agendamentosCache = [];
 let painelIniciado = false;
 
 /* ===== HELPER DE FETCH AUTENTICADO ===== */
@@ -22,6 +23,14 @@ async function apiFetch(url, options = {}) {
   }
 
   return resp;
+}
+
+/* ===== WHATSAPP DIRETO ===== */
+function criarLinkWhatsApp(telefone, texto) {
+  const telLimpo = String(telefone || '').replace(/\D/g, '');
+  if (!telLimpo) return '';
+  const numero = telLimpo.startsWith('55') ? telLimpo : '55' + telLimpo;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
 /* ===== MOSTRAR / ESCONDER TELAS ===== */
@@ -360,6 +369,7 @@ function configurarEventos() {
     atualizarPreview();
   });
 
+  /* ===== CLIQUES NOS CARDS DA AGENDA ===== */
   document.addEventListener('click', async (e) => {
     const btnAcao = e.target.closest('button[data-acao]');
     if (btnAcao) {
@@ -367,22 +377,61 @@ function configurarEventos() {
       const id = btnAcao.dataset.id;
       if (!id) return alert('Erro: ID não encontrado.');
 
+      const ag = agendamentosCache.find(x => String(x.id) === String(id));
+
       if (acao === 'excluir') {
         if (!confirm('Excluir APENAS este agendamento?')) return;
         await apiFetch('/api/agendamentos/' + encodeURIComponent(id), { method: 'DELETE' });
-      } else if (acao === 'notificar') {
-        const r = await apiFetch(`/api/agendamentos/${encodeURIComponent(id)}/notificar`, { method: 'POST' });
-        const j = await r.json();
-        alert(j.ok ? '✅ Mensagem enviada!' : '❌ ' + (j.erro || 'Falha ao enviar.'));
+        carregar();
         return;
-      } else {
-        if (acao === 'cancelado' && !confirm('Cancelar APENAS o agendamento deste pet?')) return;
-        await apiFetch('/api/agendamentos/' + encodeURIComponent(id), {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: acao })
-        });
       }
+
+      /* 💬 BOTÃO WHATSAPP: abre conversa direta com o tutor */
+      if (acao === 'notificar') {
+        if (!ag) return alert('Agendamento não encontrado.');
+        const texto =
+`Olá${ag.tutor ? ' ' + ag.tutor : ''}! Aqui é da Patrulha Canina Banho e Tosa 🐾
+
+Vamos conversar sobre o agendamento do(a) *${ag.pet || 'seu pet'}*${ag.data ? ` para ${fmtData(ag.data)} às ${ag.hora}` : ''}?`;
+
+        const link = criarLinkWhatsApp(ag.telefone, texto);
+        if (!link) return alert('Telefone do tutor não encontrado.');
+        window.open(link, '_blank');
+        return;
+      }
+
+      /* ✓ CONFIRMAR / ✔ CONCLUIR / ✕ CANCELAR / ↩ REABRIR */
+      if (acao === 'cancelado' && !confirm('Cancelar APENAS o agendamento deste pet?')) return;
+
+      const r = await apiFetch('/api/agendamentos/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: acao })
+      });
+
+      if (r.ok && acao === 'confirmado' && ag) {
+        const dataFmt = fmtData(ag.data);
+        const precoTexto = isNaN(Number(ag.preco))
+          ? ag.preco
+          : `${brl(ag.preco)} (a partir de)`;
+
+        const textoConfirmacao =
+`Olá, ${ag.tutor}! 🐾 *Patrulha Canina Banho e Tosa*
+
+✅ Seu agendamento foi *CONFIRMADO*!
+
+🐶 *Pet:* ${ag.pet}${ag.porte ? ` (${ag.porte})` : ''}
+🛁 *Serviço:* ${ag.servico}
+📅 *Data:* ${dataFmt}
+🕐 *Horário:* ${ag.hora}
+💰 *Valor:* ${precoTexto}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}
+
+Qualquer dúvida é só responder esta mensagem!`;
+
+        const link = criarLinkWhatsApp(ag.telefone, textoConfirmacao);
+        if (link) window.open(link, '_blank');
+      }
+
       carregar();
       return;
     }
@@ -423,6 +472,7 @@ async function carregar() {
 
   try {
     const lista = await (await apiFetch('/api/agendamentos?' + qs)).json();
+    agendamentosCache = Array.isArray(lista) ? lista : [];
     renderAgenda(lista, data);
   } catch {
     container.innerHTML = '<div class="card"><p class="aviso">Erro ao carregar agendamentos.</p></div>';
