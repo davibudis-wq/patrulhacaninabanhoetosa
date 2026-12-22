@@ -7,22 +7,34 @@ let servicosCache = [];
 let agendamentosCache = [];
 let painelIniciado = false;
 let ultimoCountPendentes = -1;
-let notifPermissao = false;
 
+/* ===== HELPER DE FETCH AUTENTICADO ===== */
 async function apiFetch(url, options = {}) {
   const opts = { ...options };
-  opts.headers = { ...(opts.headers || {}), Authorization: 'Bearer ' + token };
+  opts.headers = {
+    ...(opts.headers || {}),
+    Authorization: 'Bearer ' + token
+  };
+
   const resp = await fetch(url, opts);
-  if (resp.status === 401) { sair(false); throw new Error('Sessão expirada.'); }
+
+  if (resp.status === 401) {
+    sair(false);
+    throw new Error('Sessão expirada. Faça login novamente.');
+  }
+
   return resp;
 }
 
+/* ===== WHATSAPP DIRETO ===== */
 function criarLinkWhatsApp(telefone, texto) {
   const t = String(telefone || '').replace(/\D/g, '');
   if (!t) return '';
-  return `https://wa.me/${t.startsWith('55') ? t : '55' + t}?text=${encodeURIComponent(texto)}`;
+  const numero = t.startsWith('55') ? t : '55' + t;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
+/* ===== MOSTRAR / ESCONDER TELAS ===== */
 function mostrarApp() {
   $('#loginScreen').classList.add('hidden');
   $('#adminApp').classList.remove('hidden');
@@ -32,8 +44,10 @@ function mostrarApp() {
 function sair(mostrarMsg = true) {
   token = '';
   sessionStorage.removeItem(TOKEN_KEY);
+
   $('#adminApp').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
+
   if (mostrarMsg) {
     $('#loginMsg').innerHTML = '';
     $('#loginMsg').className = 'status-msg';
@@ -41,20 +55,30 @@ function sair(mostrarMsg = true) {
   }
 }
 
+/* ===== LOGIN ===== */
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const msg = $('#loginMsg'); msg.innerHTML = ''; msg.className = 'status-msg';
+
+  const msg = $('#loginMsg');
+  msg.innerHTML = '';
+  msg.className = 'status-msg';
+
   const usuario = $('#loginUser').value.trim();
   const senha = $('#loginPass').value;
   const btn = $('#btnEntrar');
-  btn.disabled = true; btn.textContent = 'Entrando...';
+
+  btn.disabled = true;
+  btn.textContent = 'Entrando...';
+
   try {
     const r = await fetch('/api/auth/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ usuario, senha })
     });
     const j = await r.json();
-    if (!r.ok) throw new Error(j.erro || 'Credenciais inválidas.');
+    if (!r.ok) throw new Error(j.erro || 'Usuário ou senha inválidos.');
+
     token = j.token;
     sessionStorage.setItem(TOKEN_KEY, token);
     mostrarApp();
@@ -62,21 +86,21 @@ $('#loginForm').addEventListener('submit', async (e) => {
     msg.className = 'status-msg erro';
     msg.innerHTML = '❌ ' + err.message;
   } finally {
-    btn.disabled = false; btn.textContent = 'Entrar no Painel';
+    btn.disabled = false;
+    btn.textContent = 'Entrar no Painel';
   }
 });
 
 $('#btnLogout').addEventListener('click', () => {
-  if (confirm('Sair do painel?')) sair();
+  if (confirm('Deseja sair do painel admin?')) sair();
 });
 
 /* ===== NOTIFICAÇÕES DE NOVO AGENDAMENTO ===== */
 $('#btnNotif')?.addEventListener('click', async () => {
   if (!('Notification' in window)) return alert('Seu navegador não suporta notificações.');
-  if (Notification.permission === 'granted') { notifPermissao = true; return alert('Já ativado! ✅'); }
+  if (Notification.permission === 'granted') return alert('Já ativado! ✅');
   const p = await Notification.requestPermission();
-  notifPermissao = p === 'granted';
-  alert(notifPermissao ? '✅ Avisos ativados!' : '❌ Permissão negada.');
+  alert(p === 'granted' ? '✅ Avisos ativados!' : '❌ Permissão negada.');
 });
 
 function beep() {
@@ -85,7 +109,8 @@ function beep() {
     [800, 1000].forEach((f, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
       osc.frequency.value = f;
       gain.gain.value = 0.15;
       osc.start(ctx.currentTime + i * 0.18);
@@ -99,13 +124,15 @@ async function checarNovos() {
   try {
     const r = await apiFetch('/api/agendamentos?status=pendente');
     const lista = await r.json();
-    const count = lista.length;
+    const count = Array.isArray(lista) ? lista.length : 0;
 
     if (ultimoCountPendentes !== -1 && count > ultimoCountPendentes) {
       const novos = count - ultimoCountPendentes;
       beep();
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('🐾 Novo agendamento!', { body: `${novos} pet(s) aguardando confirmação.` });
+        new Notification('🐾 Novo agendamento!', {
+          body: `${novos} pet(s) aguardando confirmação.`
+        });
       }
     }
     ultimoCountPendentes = count;
@@ -120,19 +147,35 @@ async function checarNovos() {
 
 setInterval(checarNovos, 30000);
 
-/* ===== VERIFICAR LOGIN ===== */
+/* ===== VERIFICAR TOKEN AO ABRIR ===== */
 (async function verificarLogin() {
-  if (!token) { sair(false); return; }
+  if (!token) {
+    sair(false);
+    return;
+  }
+
   try {
-    const r = await fetch('/api/auth/verificar', { headers: { Authorization: 'Bearer ' + token } });
-    if (r.ok) { mostrarApp(); checarNovos(); }
-    else sair(false);
-  } catch { sair(false); }
+    const r = await fetch('/api/auth/verificar', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (r.ok) {
+      mostrarApp();
+      checarNovos();
+    } else {
+      sair(false);
+    }
+  } catch {
+    sair(false);
+  }
 })();
 
-/* ===== INICIAR ===== */
+/* ===== INICIAR PAINEL ===== */
 async function iniciarPainel() {
-  if (painelIniciado) { carregar(); carregarConfigAgenda(); return; }
+  if (painelIniciado) {
+    carregar();
+    carregarConfigAgenda();
+    return;
+  }
   painelIniciado = true;
 
   configurarEventos();
@@ -140,7 +183,8 @@ async function iniciarPainel() {
 
   const hoje = hojeISO();
   ['bloqData', 'extraData', 'prevData', 'manData'].forEach(id => {
-    const el = $('#' + id); if (el) el.value = hoje;
+    const el = $('#' + id);
+    if (el) el.value = hoje;
   });
 
   if ($('#filtro-data')) $('#filtro-data').value = hoje;
@@ -150,30 +194,68 @@ async function iniciarPainel() {
   checarNovos();
 }
 
-/* ===== UTIL ===== */
-const brl = (v) => isNaN(Number(v)) ? (v || 'A consultar') : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const fmtData = (d) => d ? d.split('-').reverse().join('/') : '';
+/* ===== UTILITÁRIOS ===== */
+const brl = (v) => {
+  if (isNaN(Number(v))) return v || 'A consultar';
+  return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+};
+
+const fmtData = (d) => {
+  if (!d) return '';
+  const [a, m, dia] = d.split('-');
+  return `${dia}/${m}/${a}`;
+};
+
 function formatarMarcadoEm(iso) {
   if (!iso) return '-';
-  const d = new Date(iso); if (isNaN(d.getTime())) return '-';
-  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '-';
+  return d.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 }
+
 function hojeISO() {
-  const d = new Date(); const off = d.getTimezoneOffset() * 60000;
-  return new Date(d - off).toISOString().slice(0, 10);
-}
-function amanhaISO() {
-  const d = new Date(); d.setDate(d.getDate() + 1);
+  const d = new Date();
   const off = d.getTimezoneOffset() * 60000;
   return new Date(d - off).toISOString().slice(0, 10);
 }
 
+function amanhaISO() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const off = d.getTimezoneOffset() * 60000;
+  return new Date(d - off).toISOString().slice(0, 10);
+}
+
+function enderecoDoAgendamento(ag) {
+  if (ag.enderecoCompleto) return ag.enderecoCompleto;
+  if (!ag.endereco) return '';
+  const cep = String(ag.cep || '').replace(/\D/g, '');
+  const cepFmt = cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : ag.cep || '';
+  return [
+    `${ag.endereco}, ${ag.numero || ''}${ag.complemento ? ' - ' + ag.complemento : ''}`.trim(),
+    ag.bairro || '',
+    ag.cidade || '',
+    cepFmt ? `CEP ${cepFmt}` : ''
+  ].filter(Boolean).join(' - ');
+}
+
 /* ===== SERVIÇOS ===== */
 async function carregarServicos() {
-  try { servicosCache = await (await fetch('/api/servicos')).json(); } catch { servicosCache = []; }
-  const opts = servicosCache.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
-  if ($('#manServico')) $('#manServico').innerHTML = opts;
-  if ($('#prevServico')) $('#prevServico').innerHTML = opts;
+  try {
+    servicosCache = await (await fetch('/api/servicos')).json();
+  } catch {
+    servicosCache = [];
+  }
+
+  const options = servicosCache.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+  if ($('#manServico')) $('#manServico').innerHTML = options;
+  if ($('#prevServico')) $('#prevServico').innerHTML = options;
 }
 
 /* ===== EVENTOS ===== */
@@ -182,9 +264,11 @@ function configurarEventos() {
     btn.addEventListener('click', () => {
       $$('.admin-tab').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+
       const target = btn.dataset.tab;
       $('#tab-agenda').classList.toggle('hidden', target !== 'tab-agenda');
       $('#tab-horarios').classList.toggle('hidden', target !== 'tab-horarios');
+
       if (target === 'tab-horarios') carregarConfigAgenda();
     });
   });
@@ -193,15 +277,32 @@ function configurarEventos() {
   $('#filtro-data')?.addEventListener('change', carregar);
   $('#filtro-status')?.addEventListener('change', carregar);
 
-  $('#btn-hoje')?.addEventListener('click', () => { $('#filtro-data').value = hojeISO(); carregar(); });
-  $('#btn-amanha')?.addEventListener('click', () => { $('#filtro-data').value = amanhaISO(); carregar(); });
-  $('#btn-todos')?.addEventListener('click', () => { $('#filtro-data').value = ''; carregar(); });
+  $('#btn-hoje')?.addEventListener('click', () => {
+    $('#filtro-data').value = hojeISO();
+    carregar();
+  });
 
-  $('#btnToggleManual')?.addEventListener('click', () => $('#manualFormBox').classList.toggle('hidden'));
-  $('#btnCancelarManual')?.addEventListener('click', () => $('#manualFormBox').classList.add('hidden'));
+  $('#btn-amanha')?.addEventListener('click', () => {
+    $('#filtro-data').value = amanhaISO();
+    carregar();
+  });
+
+  $('#btn-todos')?.addEventListener('click', () => {
+    $('#filtro-data').value = '';
+    carregar();
+  });
+
+  $('#btnToggleManual')?.addEventListener('click', () => {
+    $('#manualFormBox').classList.toggle('hidden');
+  });
+
+  $('#btnCancelarManual')?.addEventListener('click', () => {
+    $('#manualFormBox').classList.add('hidden');
+  });
 
   $('#manualForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+
     const payload = {
       servicoId: $('#manServico').value,
       data: $('#manData').value,
@@ -212,21 +313,30 @@ function configurarEventos() {
       telefone: $('#manTelefone').value.trim(),
       observacoes: $('#manObs').value.trim()
     };
+
     try {
       const r = await fetch('/api/agendamentos', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.erro || 'Erro.');
+      if (!r.ok) throw new Error(j.erro || 'Erro ao salvar.');
+
       alert('✅ Agendamento manual criado!');
-      e.target.reset(); $('#manualFormBox').classList.add('hidden');
+      e.target.reset();
+      $('#manualFormBox').classList.add('hidden');
       carregar();
-    } catch (err) { alert('❌ ' + err.message); }
+    } catch (err) {
+      alert('❌ ' + err.message);
+    }
   });
 
   $('#btnSalvarCfg')?.addEventListener('click', async () => {
-    const dias = [...$$('.dia-check')].filter(c => c.checked).map(c => Number(c.value));
+    const dias = [...$$('.dia-check')]
+      .filter(c => c.checked)
+      .map(c => Number(c.value));
+
     const payload = {
       horarioFuncionamento: {
         inicio: $('#cfgInicio').value || '09:00',
@@ -235,12 +345,20 @@ function configurarEventos() {
       },
       diasFuncionamento: dias
     };
+
     const r = await apiFetch('/api/agenda/config', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    if (r.ok) { alert('✅ Salvo!'); carregarConfigAgenda(); atualizarPreview(); }
-    else alert('❌ Erro.');
+
+    if (r.ok) {
+      alert('✅ Horário padrão atualizado!');
+      carregarConfigAgenda();
+      atualizarPreview();
+    } else {
+      alert('❌ Erro ao salvar.');
+    }
   });
 
   $('#btnAddBloq')?.addEventListener('click', async () => {
@@ -248,32 +366,48 @@ function configurarEventos() {
     const diaTodo = $('#bloqDiaTodo').checked;
     const hora = $('#bloqHora').value;
     const motivo = $('#bloqMotivo').value.trim();
+
     if (!data) return alert('Escolha a data.');
-    if (!diaTodo && !hora) return alert('Escolha a hora ou marque dia todo.');
+    if (!diaTodo && !hora) return alert('Escolha a hora ou marque "dia todo".');
+
     const r = await apiFetch('/api/agenda/bloqueios', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ data, hora: diaTodo ? 'DIA_TODO' : hora, motivo, diaTodo })
     });
+
     if (r.ok) {
-      alert('🚫 Bloqueado!');
-      $('#bloqHora').value = ''; $('#bloqMotivo').value = ''; $('#bloqDiaTodo').checked = false;
-      carregarConfigAgenda(); atualizarPreview();
-    } else alert('❌ Erro.');
+      alert('🚫 Bloqueio adicionado!');
+      $('#bloqHora').value = '';
+      $('#bloqMotivo').value = '';
+      $('#bloqDiaTodo').checked = false;
+      carregarConfigAgenda();
+      atualizarPreview();
+    } else {
+      alert('❌ Erro ao bloquear.');
+    }
   });
 
   $('#btnAddExtra')?.addEventListener('click', async () => {
     const data = $('#extraData').value;
     const hora = $('#extraHora').value;
-    if (!data || !hora) return alert('Preencha data e hora.');
+
+    if (!data || !hora) return alert('Preencha data e horário.');
+
     const r = await apiFetch('/api/agenda/extras', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ data, hora })
     });
+
     if (r.ok) {
-      alert('⭐ Extra adicionado!');
+      alert('⭐ Horário extra adicionado!');
       $('#extraHora').value = '';
-      carregarConfigAgenda(); atualizarPreview();
-    } else alert('❌ Erro.');
+      carregarConfigAgenda();
+      atualizarPreview();
+    } else {
+      alert('❌ Erro ao adicionar extra.');
+    }
   });
 
   $('#btnPreview')?.addEventListener('click', atualizarPreview);
@@ -283,46 +417,59 @@ function configurarEventos() {
   $('#previewSlots')?.addEventListener('click', async (e) => {
     const btn = e.target.closest('.slot-prev');
     if (!btn) return;
-    if (btn.dataset.conflito === '1') return alert('Este horário já possui um pet.');
+
+    if (btn.dataset.conflito === '1') {
+      return alert('Este horário já possui um pet agendado.');
+    }
+
     const data = $('#prevData').value;
     const hora = btn.dataset.prevHora;
     const bloqueado = btn.dataset.bloqueado === '1';
+
     if (bloqueado) {
       const cfgRes = await (await apiFetch('/api/agenda/config')).json();
-      const bl = (cfgRes.config.bloqueios || []).find(b => b.data === data && (b.hora === hora || b.diaTodo || b.hora === 'DIA_TODO'));
-      if (!bl) return alert('Bloqueio dia-todo. Remova na lista.');
-      if (!confirm(`Desbloquear?`)) return;
+      const bl = (cfgRes.config.bloqueios || []).find(
+        b => b.data === data && (b.hora === hora || b.diaTodo || b.hora === 'DIA_TODO')
+      );
+      if (!bl) return alert('Bloqueio de dia todo. Remova na lista de bloqueios.');
+      if (!confirm(`Desbloquear ${fmtData(data)} às ${hora}?`)) return;
       await apiFetch('/api/agenda/bloqueios/' + encodeURIComponent(bl.id), { method: 'DELETE' });
     } else {
-      const motivo = prompt('Motivo:', 'Bloqueado pela loja');
+      const motivo = prompt('Motivo do bloqueio (opcional):', 'Bloqueado pela loja');
       if (motivo === null) return;
       await apiFetch('/api/agenda/bloqueios', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data, hora, motivo })
       });
     }
-    carregarConfigAgenda(); atualizarPreview();
+
+    carregarConfigAgenda();
+    atualizarPreview();
   });
 
   document.addEventListener('click', handleCardClick);
 }
 
+/* ===== CLIQUES NOS CARDS / LISTAS ===== */
 async function handleCardClick(e) {
   const btnAcao = e.target.closest('button[data-acao]');
   if (btnAcao) {
     const acao = btnAcao.dataset.acao;
     const id = btnAcao.dataset.id;
     if (!id) return alert('ID não encontrado.');
+
     const ag = agendamentosCache.find(x => String(x.id) === String(id));
 
     if (acao === 'excluir') {
       if (!confirm('Excluir APENAS este agendamento?')) return;
       await apiFetch('/api/agendamentos/' + encodeURIComponent(id), { method: 'DELETE' });
-      carregar(); return;
+      carregar();
+      return;
     }
 
     if (acao === 'notificar') {
-      if (!ag) return;
+      if (!ag) return alert('Agendamento não encontrado.');
       const linkCanc = `${location.origin}/cancelar.html?id=${ag.id}`;
       const texto =
 `Olá${ag.tutor ? ' ' + ag.tutor : ''}! Aqui é da Patrulha Canina Banho e Tosa 🐾
@@ -331,7 +478,8 @@ Vamos conversar sobre o agendamento do(a) *${ag.pet || 'seu pet'}*${ag.data ? ` 
 
 🔗 Link para cancelar: ${linkCanc}`;
       const link = criarLinkWhatsApp(ag.telefone, texto);
-      if (link) window.open(link, '_blank');
+      if (!link) return alert('Telefone do tutor não encontrado.');
+      window.open(link, '_blank');
       return;
     }
 
@@ -350,16 +498,22 @@ Qualquer coisa é só responder! 🐶`;
       return;
     }
 
-    if (acao === 'cancelado' && !confirm('Cancelar APENAS este pet?')) return;
+    if (acao === 'cancelado' && !confirm('Cancelar APENAS o agendamento deste pet?')) return;
 
     const r = await apiFetch('/api/agendamentos/' + encodeURIComponent(id), {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: acao })
     });
 
+    /* ✓ CONFIRMAR */
     if (r.ok && acao === 'confirmado' && ag) {
       const linkCanc = `${location.origin}/cancelar.html?id=${ag.id}`;
-      const precoTexto = isNaN(Number(ag.preco)) ? ag.preco : `${brl(ag.preco)} (a partir de)`;
+      const precoTexto = isNaN(Number(ag.preco))
+        ? ag.preco
+        : `${brl(ag.preco)} (a partir de)`;
+      const enderecoTexto = enderecoDoAgendamento(ag);
+
       const texto =
 `Olá, ${ag.tutor}! 🐾 *Patrulha Canina Banho e Tosa*
 
@@ -369,15 +523,17 @@ Qualquer coisa é só responder! 🐶`;
 🛁 *Serviço:* ${ag.servico}
 📅 *Data:* ${fmtData(ag.data)}
 🕐 *Horário:* ${ag.hora}
-💰 *Valor:* ${precoTexto}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}
+💰 *Valor:* ${precoTexto}${enderecoTexto ? `\n🏠 *Endereço:* ${enderecoTexto}` : ''}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}
 
 🔗 Se precisar cancelar: ${linkCanc}
 
 Qualquer dúvida é só responder!`;
+
       const link = criarLinkWhatsApp(ag.telefone, texto);
       if (link) window.open(link, '_blank');
     }
 
+    /* ✅ FINALIZADO */
     if (r.ok && acao === 'concluido' && ag) {
       const precoTexto = isNaN(Number(ag.preco)) ? ag.preco : brl(ag.preco);
       const texto =
@@ -389,25 +545,34 @@ Qualquer dúvida é só responder!`;
 💰 *Valor:* ${precoTexto}
 
 Já pode vir buscar! Estamos te esperando. 🐶💚`;
+
       const link = criarLinkWhatsApp(ag.telefone, texto);
       if (link) window.open(link, '_blank');
     }
 
-    carregar(); return;
+    carregar();
+    return;
   }
 
   const b1 = e.target.closest('[data-remove-bloq]');
   if (b1) {
-    if (!confirm('Remover bloqueio?')) return;
-    await apiFetch('/api/agenda/bloqueios/' + encodeURIComponent(b1.dataset.removeBloq), { method: 'DELETE' });
-    carregarConfigAgenda(); atualizarPreview(); return;
+    if (!confirm('Remover este bloqueio?')) return;
+    await apiFetch('/api/agenda/bloqueios/' + encodeURIComponent(b1.dataset.removeBloq), {
+      method: 'DELETE'
+    });
+    carregarConfigAgenda();
+    atualizarPreview();
+    return;
   }
 
   const b2 = e.target.closest('[data-remove-extra]');
   if (b2) {
-    if (!confirm('Remover extra?')) return;
-    await apiFetch('/api/agenda/extras/' + encodeURIComponent(b2.dataset.removeExtra), { method: 'DELETE' });
-    carregarConfigAgenda(); atualizarPreview();
+    if (!confirm('Remover este horário extra?')) return;
+    await apiFetch('/api/agenda/extras/' + encodeURIComponent(b2.dataset.removeExtra), {
+      method: 'DELETE'
+    });
+    carregarConfigAgenda();
+    atualizarPreview();
   }
 }
 
@@ -420,7 +585,7 @@ async function carregar() {
   if (status) qs.set('status', status);
 
   const container = $('#agendaContainer');
-  container.innerHTML = '<div class="card"><p class="aviso">Carregando...</p></div>';
+  container.innerHTML = '<div class="card"><p class="aviso">Carregando agenda...</p></div>';
 
   try {
     const lista = await (await apiFetch('/api/agendamentos?' + qs)).json();
@@ -428,7 +593,7 @@ async function carregar() {
     renderAgenda(lista, data);
     atualizarAvisoAmanha();
   } catch {
-    container.innerHTML = '<div class="card"><p class="aviso">Erro ao carregar.</p></div>';
+    container.innerHTML = '<div class="card"><p class="aviso">Erro ao carregar agendamentos.</p></div>';
   }
 }
 
@@ -439,11 +604,17 @@ async function atualizarAvisoAmanha() {
     const ativos = (lista || []).filter(a => a.status !== 'cancelado');
     const box = $('#avisoAmanha');
     if (!box) return;
-    if (!ativos.length) { box.classList.add('hidden'); return; }
+
+    if (!ativos.length) {
+      box.classList.add('hidden');
+      return;
+    }
+
     box.classList.remove('hidden');
     box.innerHTML = `🔔 <strong>${ativos.length} pet(s)</strong> agendado(s) para amanhã (${fmtData(amanhaISO())}) — <a href="#" id="btnVerAmanha" style="color:inherit; font-weight:800;">clique para ver</a>`;
-    $('#btnVerAmanha')?.addEventListener('click', (e) => {
-      e.preventDefault();
+
+    $('#btnVerAmanha')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
       $('#filtro-data').value = amanhaISO();
       carregar();
     });
@@ -452,10 +623,11 @@ async function atualizarAvisoAmanha() {
 
 function renderAgenda(lista, dataFiltrada) {
   const container = $('#agendaContainer');
+
   if (!Array.isArray(lista) || !lista.length) {
     const msg = dataFiltrada
       ? `Nenhum pet marcado para <strong>${fmtData(dataFiltrada)}</strong>.`
-      : 'Nenhum agendamento encontrado.';
+      : 'Nenhum agendamento encontrado para esse filtro.';
     container.innerHTML = `<div class="card"><p class="aviso">${msg}</p></div>`;
     $('#resumo').innerHTML = '';
     return;
@@ -463,6 +635,7 @@ function renderAgenda(lista, dataFiltrada) {
 
   const ativos = lista.filter(a => a.status !== 'cancelado');
   const total = ativos.reduce((s, a) => s + (Number(a.preco) || 0), 0);
+
   $('#resumo').innerHTML = `
     <div class="resumo-item"><span>${ativos.length}</span> agendamentos ativos</div>
     <div class="resumo-item"><span>${brl(total)}</span> total estimado</div>
@@ -490,6 +663,7 @@ function renderAgenda(lista, dataFiltrada) {
           <h2>${ehAmanha ? '🔔 ' : '📅 '}${fmtData(dia)}${ehAmanha ? ' (amanhã)' : ''}</h2>
           <span>${horarios.length} horário(s)</span>
         </div>
+
         <div class="agenda-horarios">
           ${horarios.map(hora => {
             const pets = porData[dia][hora];
@@ -513,9 +687,13 @@ function renderAgenda(lista, dataFiltrada) {
 
 function renderPetCard(a, ehAmanha) {
   const telLimpo = String(a.telefone || '').replace(/\D/g, '');
-  const waLink = telLimpo ? `https://wa.me/${telLimpo.startsWith('55') ? telLimpo : '55' + telLimpo}` : '#';
+  const waLink = telLimpo
+    ? `https://wa.me/${telLimpo.startsWith('55') ? telLimpo : '55' + telLimpo}`
+    : '#';
+
   const linkCanc = `${location.origin}/cancelar.html?id=${a.id}`;
   const statusLabel = a.status === 'concluido' ? 'finalizado' : a.status;
+  const enderecoTexto = enderecoDoAgendamento(a);
 
   return `
     <div class="pet-card-admin status-${a.status} ${ehAmanha ? 'amanha' : ''}">
@@ -532,6 +710,7 @@ function renderPetCard(a, ehAmanha) {
         <p><strong>Valor:</strong> ${brl(a.preco)}</p>
         <p><strong>Tutor:</strong> ${a.tutor}</p>
         <p><strong>WhatsApp:</strong> <a href="${waLink}" target="_blank">${a.telefone || '-'}</a></p>
+        ${enderecoTexto ? `<p><strong>🏠 Endereço:</strong> ${enderecoTexto}</p>` : ''}
         <p><strong>Marcado em:</strong> ${formatarMarcadoEm(a.criadoEm)}</p>
         ${a.observacoes ? `<p><strong>Obs:</strong> ${a.observacoes}</p>` : ''}
         <p style="font-size:.7rem; color:var(--muted); margin-top:4px; word-break:break-all;">
@@ -553,58 +732,111 @@ function renderPetCard(a, ehAmanha) {
   `;
 }
 
-/* ===== CONFIG ===== */
+/* ===== CONFIG AGENDA ===== */
 async function carregarConfigAgenda() {
   try {
     const j = await (await apiFetch('/api/agenda/config')).json();
     const cfg = j.config;
+
     $('#cfgInicio').value = cfg.horarioFuncionamento.inicio;
     $('#cfgFim').value = cfg.horarioFuncionamento.fim;
     $('#cfgIntervalo').value = cfg.horarioFuncionamento.intervaloMin;
-    $$('.dia-check').forEach(chk => chk.checked = cfg.diasFuncionamento.includes(Number(chk.value)));
+
+    $$('.dia-check').forEach(chk => {
+      chk.checked = cfg.diasFuncionamento.includes(Number(chk.value));
+    });
+
     renderBloqueios(cfg.bloqueios || []);
     renderExtras(cfg.horariosExtras || []);
-  } catch {}
+  } catch {
+    console.warn('Erro ao carregar config da agenda');
+  }
 }
 
 function renderBloqueios(lista) {
-  const box = $('#listBloqueios'); if (!box) return;
-  if (!lista.length) { box.innerHTML = '<p class="aviso">Nenhum bloqueio.</p>'; return; }
+  const box = $('#listBloqueios');
+  if (!box) return;
+
+  if (!lista.length) {
+    box.innerHTML = '<p class="aviso">Nenhum bloqueio ativo.</p>';
+    return;
+  }
+
   box.innerHTML = lista.map(b => `
     <div class="item-config">
-      <div><strong>📅 ${fmtData(b.data)}</strong> — ${b.diaTodo || b.hora === 'DIA_TODO' ? 'Dia inteiro' : b.hora}${b.motivo ? ` <span class="muted">(${b.motivo})</span>` : ''}</div>
+      <div>
+        <strong>📅 ${fmtData(b.data)}</strong>
+        — ${b.diaTodo || b.hora === 'DIA_TODO' ? 'Dia inteiro' : b.hora}
+        ${b.motivo ? `<span class="muted">(${b.motivo})</span>` : ''}
+      </div>
       <button type="button" class="btn-remove" data-remove-bloq="${b.id}">Remover</button>
     </div>
   `).join('');
 }
 
 function renderExtras(lista) {
-  const box = $('#listExtras'); if (!box) return;
-  if (!lista.length) { box.innerHTML = '<p class="aviso">Nenhum extra.</p>'; return; }
+  const box = $('#listExtras');
+  if (!box) return;
+
+  if (!lista.length) {
+    box.innerHTML = '<p class="aviso">Nenhum horário extra ativo.</p>';
+    return;
+  }
+
   box.innerHTML = lista.map(e => `
     <div class="item-config">
-      <div><strong>📅 ${fmtData(e.data)}</strong> — ⭐ ${e.hora}</div>
+      <div>
+        <strong>📅 ${fmtData(e.data)}</strong> — ⭐ ${e.hora}
+      </div>
       <button type="button" class="btn-remove" data-remove-extra="${e.id}">Remover</button>
     </div>
   `).join('');
 }
 
+/* ===== PRÉVIA DO DIA ===== */
 async function atualizarPreview() {
   const data = $('#prevData')?.value;
   const servicoId = $('#prevServico')?.value;
-  const box = $('#previewSlots'); if (!box) return;
-  if (!data || !servicoId) { box.innerHTML = '<p class="aviso">Escolha data e serviço.</p>'; return; }
-  box.innerHTML = '<p class="aviso">Carregando...</p>';
+  const box = $('#previewSlots');
+  if (!box) return;
+
+  if (!data || !servicoId) {
+    box.innerHTML = '<p class="aviso">Escolha uma data e um serviço.</p>';
+    return;
+  }
+
+  box.innerHTML = '<p class="aviso">Carregando horários...</p>';
+
   try {
     const r = await fetch(`/api/agendamentos/horarios?data=${data}&servicoIds=${servicoId}`);
     const j = await r.json();
-    if (j.fechado || !j.slots?.length) { box.innerHTML = '<p class="aviso">Sem horários.</p>'; return; }
+
+    if (j.fechado || !j.slots?.length) {
+      box.innerHTML = '<p class="aviso">Dia fechado / sem horários padrão. Você pode adicionar um horário extra acima.</p>';
+      return;
+    }
+
     box.innerHTML = j.slots.map(s => {
-      let cls = '', label = `✅ ${s.hora}`;
-      if (s.bloqueado) { cls = 'slot-bloq'; label = `🚫 ${s.hora}`; }
-      else if (s.conflito) { cls = 'slot-ocup'; label = `🐶 ${s.hora}`; }
-      else if (s.extra) { label = `⭐ ${s.hora}`; }
-      return `<button type="button" class="slot-prev ${cls}" data-prev-hora="${s.hora}" data-bloqueado="${s.bloqueado ? '1' : '0'}" data-conflito="${s.conflito ? '1' : '0'}">${label}</button>`;
+      let cls = '';
+      let label = `✅ ${s.hora}`;
+      let title = 'Livre — clique para bloquear';
+
+      if (s.bloqueado) {
+        cls = 'slot-bloq';
+        label = `🚫 ${s.hora}`;
+        title = `Bloqueado: ${s.motivo || ''} — clique para desbloquear`;
+      } else if (s.conflito) {
+        cls = 'slot-ocup';
+        label = `🐶 ${s.hora}`;
+        title = 'Já possui agendamento';
+      } else if (s.extra) {
+        label = `⭐ ${s.hora}`;
+        title = 'Horário extra — clique para bloquear';
+      }
+
+      return `<button type="button" class="slot-prev ${cls}" data-prev-hora="${s.hora}" data-bloqueado="${s.bloqueado ? '1' : '0'}" data-conflito="${s.conflito ? '1' : '0'}" title="${title}">${label}</button>`;
     }).join('');
-  } catch { box.innerHTML = '<p class="aviso">Erro.</p>'; }
+  } catch {
+    box.innerHTML = '<p class="aviso">Erro ao carregar prévia.</p>';
+  }
 }
