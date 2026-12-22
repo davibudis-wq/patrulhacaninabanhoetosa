@@ -15,11 +15,29 @@ function resolverServicos(ids) {
   return ids.map(id => config.servicos.find(s => s.id === id)).filter(Boolean);
 }
 
+function limparNomeServico(nome) {
+  return String(nome || '')
+    .replace(/\s*\(\s*a\s*partir\s*de[^)]*\)\s*/gi, '')
+    .replace(/\s*a\s*partir\s*de\s*R\$.*$/gi, '')
+    .trim();
+}
+
 function calcularTotal(servs) {
   const duracao = servs.reduce((s, x) => s + Number(x.duracao || 0), 0);
   const preco = servs.reduce((s, x) => s + (Number(x.preco) || 0), 0);
-  const nome = servs.map(s => s.nome).join(' + ');
+  const nome = servs.map(s => limparNomeServico(s.nome)).join(' + ');
   return { duracao, preco, nome };
+}
+
+function montarEnderecoCompleto(d) {
+  const cep = String(d.cep || '').replace(/\D/g, '');
+  const cepFmt = cep.length === 8 ? `${cep.slice(0,5)}-${cep.slice(5)}` : cep;
+  return [
+    `${d.endereco || ''}, ${d.numero || ''}${d.complemento ? ' - ' + d.complemento : ''}`.trim(),
+    d.bairro || '',
+    d.cidade || '',
+    cepFmt ? `CEP ${cepFmt}` : ''
+  ].filter(Boolean).join(' - ');
 }
 
 /* ===== PÚBLICOS ===== */
@@ -44,7 +62,12 @@ router.get('/horarios', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const { servicoIds, servicoId, data, hora, tutor, telefone, pet, porte, observacoes } = req.body || {};
+  const {
+    servicoIds, servicoId, data, hora,
+    tutor, telefone, pet, porte, observacoes,
+    cep, endereco, numero, complemento, bairro, cidade
+  } = req.body || {};
+
   let ids = servicoIds || (servicoId ? [servicoId] : null);
   if (!Array.isArray(ids) || !ids.length) return res.status(400).json({ erro: 'Escolha ao menos 1 serviço.' });
 
@@ -55,8 +78,19 @@ router.post('/', async (req, res) => {
   }
   if (!agenda.dataValida(data)) return res.status(400).json({ erro: 'Data inválida.' });
 
+  const cepLimpo = String(cep || '').replace(/\D/g, '');
+  if (cepLimpo.length !== 8) return res.status(400).json({ erro: 'CEP inválido. Informe 8 dígitos.' });
+  if (!String(endereco || '').trim()) return res.status(400).json({ erro: 'Informe a rua/avenida.' });
+  if (!String(numero || '').trim()) return res.status(400).json({ erro: 'Informe o número.' });
+  if (!String(bairro || '').trim()) return res.status(400).json({ erro: 'Informe o bairro.' });
+  if (!String(cidade || '').trim()) return res.status(400).json({ erro: 'Informe a cidade.' });
+
   const total = calcularTotal(servs);
   const cfgDinamica = await storage.lerConfig();
+
+  const enderecoCompleto = montarEnderecoCompleto({
+    cep: cepLimpo, endereco, numero, complemento, bairro, cidade
+  });
 
   const resultado = await storage.comLock(async () => {
     const lista = await storage.ler();
@@ -73,9 +107,18 @@ router.post('/', async (req, res) => {
       duracao: total.duracao,
       preco: total.preco,
       data, hora,
-      tutor, telefone: whatsapp.normalizarTelefone(telefone),
-      pet, porte: porte || '',
+      tutor,
+      telefone: whatsapp.normalizarTelefone(telefone),
+      pet,
+      porte: porte || '',
       observacoes: observacoes || '',
+      cep: cepLimpo,
+      endereco: String(endereco || '').trim(),
+      numero: String(numero || '').trim(),
+      complemento: String(complemento || '').trim(),
+      bairro: String(bairro || '').trim(),
+      cidade: String(cidade || '').trim(),
+      enderecoCompleto,
       status: 'pendente',
       criadoEm: new Date().toISOString()
     };
@@ -96,7 +139,7 @@ router.post('/', async (req, res) => {
   res.status(201).json({ agendamento: ag, whatsapp: notificacao });
 });
 
-/* ===== CANCELAMENTO PÚBLICO (link do WhatsApp) ===== */
+/* ===== CANCELAMENTO PÚBLICO ===== */
 
 router.get('/publico/:id', async (req, res) => {
   const lista = await storage.ler();
@@ -104,7 +147,8 @@ router.get('/publico/:id', async (req, res) => {
   if (!ag) return res.status(404).json({ erro: 'Não encontrado.' });
   res.json({
     id: ag.id, pet: ag.pet, data: ag.data, hora: ag.hora,
-    servico: ag.servico, status: ag.status
+    servico: ag.servico, status: ag.status,
+    enderecoCompleto: ag.enderecoCompleto || ''
   });
 });
 
