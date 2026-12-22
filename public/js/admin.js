@@ -239,8 +239,6 @@ function enderecoDoAgendamento(ag) {
   const cepFmt = cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : ag.cep || '';
   return [
     `${ag.endereco}, ${ag.numero || ''}${ag.complemento ? ' - ' + ag.complemento : ''}`.trim(),
-    ag.bairro || '',
-    ag.cidade || '',
     cepFmt ? `CEP ${cepFmt}` : ''
   ].filter(Boolean).join(' - ');
 }
@@ -308,10 +306,14 @@ function configurarEventos() {
       data: $('#manData').value,
       hora: $('#manHora').value,
       pet: $('#manPet').value.trim(),
+      raca: 'Não informada',
       porte: $('#manPorte').value,
       tutor: $('#manTutor').value.trim(),
       telefone: $('#manTelefone').value.trim(),
-      observacoes: $('#manObs').value.trim()
+      observacoes: $('#manObs').value.trim(),
+      cep: '00000000',
+      endereco: 'Retirada na loja',
+      numero: 'S/N'
     };
 
     try {
@@ -476,7 +478,7 @@ async function handleCardClick(e) {
 
 Vamos conversar sobre o agendamento do(a) *${ag.pet || 'seu pet'}*${ag.data ? ` para ${fmtData(ag.data)} às ${ag.hora}` : ''}?
 
-🔗 Link para cancelar: ${linkCanc}`;
+🔗 Caso precise cancelar: ${linkCanc}`;
       const link = criarLinkWhatsApp(ag.telefone, texto);
       if (!link) return alert('Telefone do tutor não encontrado.');
       window.open(link, '_blank');
@@ -519,13 +521,13 @@ Qualquer coisa é só responder! 🐶`;
 
 ✅ Seu agendamento foi *CONFIRMADO*!
 
-🐶 *Pet:* ${ag.pet}${ag.porte ? ` (${ag.porte})` : ''}
+🐶 *Pet:* ${ag.pet}${ag.raca ? ` (${ag.raca})` : ''}${ag.porte ? ` - Porte ${ag.porte}` : ''}
 🛁 *Serviço:* ${ag.servico}
 📅 *Data:* ${fmtData(ag.data)}
 🕐 *Horário:* ${ag.hora}
 💰 *Valor:* ${precoTexto}${enderecoTexto ? `\n🏠 *Endereço:* ${enderecoTexto}` : ''}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}
 
-🔗 Se precisar cancelar: ${linkCanc}
+🔗 Caso precise cancelar: ${linkCanc}
 
 Qualquer dúvida é só responder!`;
 
@@ -700,7 +702,7 @@ function renderPetCard(a, ehAmanha) {
       <div class="pet-card-top">
         <div>
           <strong class="pet-nome">🐶 ${a.pet || 'Pet'}</strong>
-          ${a.porte ? `<span class="pet-porte">(${a.porte})</span>` : ''}
+          ${a.raca ? `<span class="pet-porte">(${a.raca}${a.porte ? `, ${a.porte}` : ''})</span>` : (a.porte ? `<span class="pet-porte">(${a.porte})</span>` : '')}
         </div>
         <span class="tag ${a.status}">${statusLabel}</span>
       </div>
