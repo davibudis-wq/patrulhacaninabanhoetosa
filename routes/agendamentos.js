@@ -9,7 +9,6 @@ const whatsapp = require('../services/whatsapp');
 const calendar = require('../services/calendar');
 const { autenticarAdmin } = require('./auth');
 
-/* ===== HELPERS ===== */
 function resolverServicos(ids) {
   if (!Array.isArray(ids)) ids = [ids];
   return ids.map(id => config.servicos.find(s => s.id === id)).filter(Boolean);
@@ -31,16 +30,12 @@ function calcularTotal(servs) {
 
 function montarEnderecoCompleto(d) {
   const cep = String(d.cep || '').replace(/\D/g, '');
-  const cepFmt = cep.length === 8 ? `${cep.slice(0,5)}-${cep.slice(5)}` : cep;
+  const cepFmt = cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep;
   return [
     `${d.endereco || ''}, ${d.numero || ''}${d.complemento ? ' - ' + d.complemento : ''}`.trim(),
-    d.bairro || '',
-    d.cidade || '',
     cepFmt ? `CEP ${cepFmt}` : ''
   ].filter(Boolean).join(' - ');
 }
-
-/* ===== PÚBLICOS ===== */
 
 router.get('/horarios', async (req, res) => {
   const { data } = req.query;
@@ -65,7 +60,7 @@ router.post('/', async (req, res) => {
   const {
     servicoIds, servicoId, data, hora,
     tutor, telefone, pet, porte, observacoes,
-    cep, endereco, numero, complemento, bairro, cidade
+    cep, endereco, numero, complemento
   } = req.body || {};
 
   let ids = servicoIds || (servicoId ? [servicoId] : null);
@@ -79,17 +74,15 @@ router.post('/', async (req, res) => {
   if (!agenda.dataValida(data)) return res.status(400).json({ erro: 'Data inválida.' });
 
   const cepLimpo = String(cep || '').replace(/\D/g, '');
-  if (cepLimpo.length !== 8) return res.status(400).json({ erro: 'CEP inválido. Informe 8 dígitos.' });
+  if (cepLimpo.length !== 8) return res.status(400).json({ erro: 'CEP inválido.' });
   if (!String(endereco || '').trim()) return res.status(400).json({ erro: 'Informe a rua/avenida.' });
   if (!String(numero || '').trim()) return res.status(400).json({ erro: 'Informe o número.' });
-  if (!String(bairro || '').trim()) return res.status(400).json({ erro: 'Informe o bairro.' });
-  if (!String(cidade || '').trim()) return res.status(400).json({ erro: 'Informe a cidade.' });
 
   const total = calcularTotal(servs);
   const cfgDinamica = await storage.lerConfig();
 
   const enderecoCompleto = montarEnderecoCompleto({
-    cep: cepLimpo, endereco, numero, complemento, bairro, cidade
+    cep: cepLimpo, endereco, numero, complemento
   });
 
   const resultado = await storage.comLock(async () => {
@@ -116,8 +109,6 @@ router.post('/', async (req, res) => {
       endereco: String(endereco || '').trim(),
       numero: String(numero || '').trim(),
       complemento: String(complemento || '').trim(),
-      bairro: String(bairro || '').trim(),
-      cidade: String(cidade || '').trim(),
       enderecoCompleto,
       status: 'pendente',
       criadoEm: new Date().toISOString()
@@ -138,8 +129,6 @@ router.post('/', async (req, res) => {
 
   res.status(201).json({ agendamento: ag, whatsapp: notificacao });
 });
-
-/* ===== CANCELAMENTO PÚBLICO ===== */
 
 router.get('/publico/:id', async (req, res) => {
   const lista = await storage.ler();
@@ -168,8 +157,6 @@ router.post('/publico/:id/cancelar', async (req, res) => {
   if (r.erro) return res.status(400).json({ erro: r.erro });
   res.json({ ok: true });
 });
-
-/* ===== PROTEGIDOS (admin) ===== */
 
 router.get('/', autenticarAdmin, async (req, res) => {
   const lista = await storage.ler();
