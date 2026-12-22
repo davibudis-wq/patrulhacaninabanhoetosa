@@ -242,6 +242,7 @@ async function enviar(e) {
 
   if (!servicosSelecionados.size) return mostrar('Escolha ao menos um serviço.', 'erro');
   if (!$('#hora').value) return mostrar('Escolha um horário.', 'erro');
+  if (!$('#raca').value) return mostrar('Escolha a raça do pet.', 'erro');
 
   const cepLimpo = ($('#cep')?.value || '').replace(/\D/g, '');
   if (cepLimpo.length !== 8) return mostrar('Informe um CEP válido.', 'erro');
@@ -255,6 +256,7 @@ async function enviar(e) {
     tutor: $('#tutor').value.trim(),
     telefone: $('#telefone').value.trim(),
     pet: $('#pet').value.trim(),
+    raca: $('#raca').value,
     porte: $('#porte').value,
     observacoes: $('#observacoes').value.trim(),
     cep: cepLimpo,
@@ -288,7 +290,7 @@ async function enviar(e) {
     const textoZap =
 `Olá! Acabei de fazer um agendamento pelo site 🐾
 
-🐶 *Pet:* ${ag.pet}${ag.porte ? ` (${ag.porte})` : ''}
+🐶 *Pet:* ${ag.pet}${ag.raca ? ` (${ag.raca})` : ''}${ag.porte ? ` - Porte ${ag.porte}` : ''}
 🛁 *Serviço:* ${ag.servico}
 📅 *Data:* ${dataFmt}
 🕐 *Horário:* ${ag.hora}
@@ -297,7 +299,7 @@ async function enviar(e) {
 📱 *Telefone:* ${ag.telefone}
 🏠 *Endereço:* ${enderecoTexto}${ag.observacoes ? `\n📝 *Obs:* ${ag.observacoes}` : ''}
 
-🔗 Para cancelar depois, use: ${linkCanc}`;
+🔗 Caso precise cancelar, use: ${linkCanc}`;
 
     const linkZap = `https://wa.me/${WHATSAPP_LOJA}?text=${encodeURIComponent(textoZap)}`;
 
@@ -346,7 +348,7 @@ function salvarMeuAgendamento(ag) {
   try {
     const lista = JSON.parse(localStorage.getItem(MEUS_KEY) || '[]');
     lista.unshift({
-      id: ag.id, pet: ag.pet, data: ag.data, hora: ag.hora,
+      id: ag.id, pet: ag.pet, raca: ag.raca || '', data: ag.data, hora: ag.hora,
       servico: ag.servico, status: ag.status, preco: ag.preco,
       enderecoCompleto: ag.enderecoCompleto || ''
     });
@@ -385,7 +387,7 @@ async function carregarMeusAgendamentos() {
     const podeCancelar = ['pendente', 'confirmado'].includes(ag.status);
     return `
       <div class="meu-ag-card ${ag.status === 'cancelado' ? 'cancelado' : ''}">
-        <strong>🐶 ${ag.pet}</strong>
+        <strong>🐶 ${ag.pet}${ag.raca ? ` (${ag.raca})` : ''}</strong>
         <span class="tag ${ag.status}">${badge}</span>
         <p>${ag.servico}</p>
         <p>📅 ${fmtData(ag.data)} às ${ag.hora}</p>
