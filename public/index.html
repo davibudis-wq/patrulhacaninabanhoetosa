@@ -46,18 +46,6 @@
       </div>
     </section>
 
-    <!-- GALERIA -->
-    <section id="galeria" class="section-block">
-      <h2 class="section-title">📸 Nossos pets atendidos</h2>
-      <p class="section-sub">Um pouquinho do dia a dia da Patrulha Canina.</p>
-      <div class="galeria">
-        <img src="/imgs/galeria/1.jpg" alt="Pet 1" onerror="this.src='https://placehold.co/400x400/0d9488/fff?text=🐶'">
-        <img src="/imgs/galeria/2.jpg" alt="Pet 2" onerror="this.src='https://placehold.co/400x400/14b8a6/fff?text=🐕'">
-        <img src="/imgs/galeria/3.jpg" alt="Pet 3" onerror="this.src='https://placehold.co/400x400/0f766e/fff?text=🐩'">
-        <img src="/imgs/galeria/4.jpg" alt="Pet 4" onerror="this.src='https://placehold.co/400x400/0d9488/fff?text=🐕‍🦺'">
-      </div>
-    </section>
-
     <!-- AGENDAMENTO -->
     <form id="form" class="card form-card section-block" style="scroll-margin-top:80px;">
       <h2 class="section-title" id="agendar" style="text-align:center; margin-bottom:6px; scroll-margin-top:80px;">📅 Agendamento Online</h2>
@@ -117,6 +105,47 @@
         <div class="form-group">
           <label for="observacoes">Observações (opcional)</label>
           <textarea id="observacoes" rows="2" placeholder="Ex: pet reativo, pelagem com nós..."></textarea>
+        </div>
+      </fieldset>
+
+      <!-- NOVO PASSO: ENDEREÇO -->
+      <fieldset class="step-block">
+        <legend><span>4</span> Endereço do pet 🏠</legend>
+        <p class="aviso-analise" style="background:#f0fdfa; border-color:#99f6e4; color:#0f766e;">
+          📍 Informe o endereço onde o pet mora (usado para Táxi Dog / atendimento a domicílio).
+        </p>
+
+        <div class="grid2">
+          <div class="form-group">
+            <label for="cep">CEP *</label>
+            <input type="text" id="cep" name="cep" placeholder="00000-000" maxlength="9" inputmode="numeric" autocomplete="postal-code" required>
+            <small id="cepStatus" class="cep-status"></small>
+          </div>
+          <div class="form-group">
+            <label for="numero">Número *</label>
+            <input type="text" id="numero" name="numero" placeholder="Ex: 123" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="endereco">Rua / Avenida *</label>
+          <input type="text" id="endereco" name="endereco" placeholder="Ex: Rua Guiana Inglesa" autocomplete="address-line1" required>
+        </div>
+
+        <div class="grid2">
+          <div class="form-group">
+            <label for="bairro">Bairro *</label>
+            <input type="text" id="bairro" name="bairro" placeholder="Ex: Jardim Independência" required>
+          </div>
+          <div class="form-group">
+            <label for="cidade">Cidade *</label>
+            <input type="text" id="cidade" name="cidade" placeholder="Ex: Ribeirão Preto - SP" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="complemento">Complemento (opcional)</label>
+          <input type="text" id="complemento" name="complemento" placeholder="Apto, bloco, ponto de referência...">
         </div>
       </fieldset>
 
