@@ -63,7 +63,7 @@ async function buscarCep() {
   ultimoCepBuscado = cepLimpo;
 
   if (status) {
-    status.textContent = '🔎 Buscando CEP...';
+    status.textContent = 'Buscando...';
     status.className = 'cep-status';
   }
 
@@ -73,7 +73,7 @@ async function buscarCep() {
 
     if (j.erro) {
       if (status) {
-        status.textContent = '❌ CEP não encontrado. Verifique ou preencha manualmente.';
+        status.textContent = 'CEP não encontrado.';
         status.className = 'cep-status erro';
       }
       ultimoCepBuscado = '';
@@ -81,20 +81,15 @@ async function buscarCep() {
     }
 
     if (j.logradouro) $('#endereco').value = j.logradouro;
-    if (j.bairro) $('#bairro').value = j.bairro;
-    if (j.localidade) {
-      const uf = j.uf ? ` - ${j.uf}` : '';
-      $('#cidade').value = `${j.localidade}${uf}`;
-    }
 
     if (status) {
-      status.textContent = '✅ Endereço preenchido automaticamente. Digite o número.';
-      status.className = 'cep-status ok';
+      status.textContent = '';
+      status.className = 'cep-status';
     }
     $('#numero')?.focus();
   } catch {
     if (status) {
-      status.textContent = '⚠️ Não foi possível buscar o CEP agora. Preencha manualmente.';
+      status.textContent = 'Não foi possível buscar o CEP.';
       status.className = 'cep-status erro';
     }
     ultimoCepBuscado = '';
@@ -138,7 +133,7 @@ async function init() {
   carregarMeusAgendamentos();
 }
 
-/* ===== SERVIÇOS NO FORMULÁRIO ===== */
+/* ===== SERVIÇOS ===== */
 function renderServicos() {
   const grupos = {};
   servicos.forEach(s => { const c = categorizar(s); (grupos[c] = grupos[c] || []).push(s); });
@@ -239,7 +234,7 @@ async function carregarHorarios() {
   } catch { box.innerHTML = '<p class="aviso">Erro ao carregar horários.</p>'; }
 }
 
-/* ===== ENVIAR AGENDAMENTO ===== */
+/* ===== ENVIAR ===== */
 async function enviar(e) {
   e.preventDefault();
   const msg = $('#msg');
@@ -249,11 +244,9 @@ async function enviar(e) {
   if (!$('#hora').value) return mostrar('Escolha um horário.', 'erro');
 
   const cepLimpo = ($('#cep')?.value || '').replace(/\D/g, '');
-  if (cepLimpo.length !== 8) return mostrar('Informe um CEP válido (8 dígitos).', 'erro');
+  if (cepLimpo.length !== 8) return mostrar('Informe um CEP válido.', 'erro');
   if (!$('#endereco').value.trim()) return mostrar('Informe a rua/avenida.', 'erro');
   if (!$('#numero').value.trim()) return mostrar('Informe o número.', 'erro');
-  if (!$('#bairro').value.trim()) return mostrar('Informe o bairro.', 'erro');
-  if (!$('#cidade').value.trim()) return mostrar('Informe a cidade.', 'erro');
 
   const payload = {
     servicoIds: [...servicosSelecionados],
@@ -267,9 +260,7 @@ async function enviar(e) {
     cep: cepLimpo,
     endereco: $('#endereco').value.trim(),
     numero: $('#numero').value.trim(),
-    complemento: ($('#complemento')?.value || '').trim(),
-    bairro: $('#bairro').value.trim(),
-    cidade: $('#cidade').value.trim()
+    complemento: ($('#complemento')?.value || '').trim()
   };
 
   const btn = e.target.querySelector('button[type=submit]');
@@ -292,7 +283,7 @@ async function enviar(e) {
     const linkCanc = linkCancelar(ag.id);
 
     const enderecoTexto = ag.enderecoCompleto ||
-      `${ag.endereco}, ${ag.numero}${ag.complemento ? ' - ' + ag.complemento : ''} - ${ag.bairro} - ${ag.cidade} - CEP ${ag.cep}`;
+      `${ag.endereco}, ${ag.numero}${ag.complemento ? ' - ' + ag.complemento : ''} - CEP ${ag.cep}`;
 
     const textoZap =
 `Olá! Acabei de fazer um agendamento pelo site 🐾
