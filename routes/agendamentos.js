@@ -59,7 +59,7 @@ router.get('/horarios', async (req, res) => {
 router.post('/', async (req, res) => {
   const {
     servicoIds, servicoId, data, hora,
-    tutor, telefone, pet, porte, observacoes,
+    tutor, telefone, pet, raca, porte, observacoes,
     cep, endereco, numero, complemento
   } = req.body || {};
 
@@ -103,6 +103,7 @@ router.post('/', async (req, res) => {
       tutor,
       telefone: whatsapp.normalizarTelefone(telefone),
       pet,
+      raca: String(raca || '').trim(),
       porte: porte || '',
       observacoes: observacoes || '',
       cep: cepLimpo,
@@ -135,7 +136,7 @@ router.get('/publico/:id', async (req, res) => {
   const ag = lista.find(a => String(a.id) === String(req.params.id));
   if (!ag) return res.status(404).json({ erro: 'Não encontrado.' });
   res.json({
-    id: ag.id, pet: ag.pet, data: ag.data, hora: ag.hora,
+    id: ag.id, pet: ag.pet, raca: ag.raca || '', data: ag.data, hora: ag.hora,
     servico: ag.servico, status: ag.status,
     enderecoCompleto: ag.enderecoCompleto || ''
   });
