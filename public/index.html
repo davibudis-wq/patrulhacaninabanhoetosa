@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Patrulha Canina — Banho e Tosa</title>
+  <link rel="manifest" href="/manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
@@ -17,6 +18,7 @@
     </a>
     <nav>
       <a href="#agendar">Agendar</a>
+      <a href="#galeria">Antes & Depois</a>
       <a href="#avaliacoes">Avaliações</a>
       <a href="#faq">Dúvidas</a>
       <a href="#contato">Contato</a>
@@ -42,6 +44,7 @@
         </div>
         <div style="margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
           <a href="#agendar" class="btn-hero-primario">📅 Agendar agora</a>
+          <a href="#galeria" class="btn-hero-outline">📸 Ver Antes & Depois</a>
         </div>
       </div>
     </section>
@@ -135,7 +138,7 @@
         </div>
       </fieldset>
 
-      <!-- PASSO 4: ENDEREÇO SIMPLIFICADO -->
+      <!-- PASSO 4: ENDEREÇO -->
       <fieldset class="step-block">
         <legend><span>4</span> Endereço</legend>
 
@@ -169,6 +172,37 @@
 
       <div id="msg"></div>
     </form>
+
+    <!-- GALERIA ANTES & DEPOIS -->
+    <section id="galeria" class="section-block">
+      <h2 class="section-title">📸 Antes & Depois</h2>
+      <p class="section-sub">Veja a transformação dos pets atendidos pela Patrulha Canina. Clique para ampliar e comparar.</p>
+      <div id="galeriaAntesDepois" class="galeria-ad-grid">
+        <p class="aviso">Carregando fotos...</p>
+      </div>
+
+      <!-- MODAL COMPARAÇÃO -->
+      <div id="adModal" class="foto-modal hidden">
+        <div class="foto-modal-content" style="max-width:720px;">
+          <button type="button" id="btnFecharAd" class="foto-modal-close">✕</button>
+          <h3 id="adModalTitulo" style="margin-bottom:10px;"></h3>
+          <div class="ad-compare-wrap">
+            <div class="ad-compare">
+              <div class="ad-layer ad-depois">
+                <img id="adImgDepois" src="" alt="Depois">
+                <span class="ad-badge">Depois</span>
+              </div>
+              <div class="ad-layer ad-antes" id="adLayerAntes">
+                <img id="adImgAntes" src="" alt="Antes">
+                <span class="ad-badge ad-badge-antes">Antes</span>
+              </div>
+              <input type="range" id="adSlider" min="0" max="100" value="50" class="ad-slider" aria-label="Comparar antes e depois">
+            </div>
+          </div>
+          <span id="adModalServico" style="display:block; margin-top:10px; font-size:.85rem; color:var(--muted);"></span>
+        </div>
+      </div>
+    </section>
 
     <!-- MEUS AGENDAMENTOS -->
     <section id="meus-agendamentos" class="section-block">
@@ -240,7 +274,7 @@
       </div>
     </section>
 
-    <!-- CONTATO -->
+    <!-- CONTATO COM TAGGO -->
     <section id="contato" class="section-block">
       <h2 class="section-title">📍 Onde estamos</h2>
       <div class="card contato-grid">
@@ -254,6 +288,9 @@
             </a>
             <a href="https://www.google.com/maps/search/?api=1&query=Ribeirao+Preto+SP+banho+e+tosa+patrulha+canina" target="_blank" class="btn-secundario">
               📍 Abrir no Maps
+            </a>
+            <a href="https://taggo.one/marinavrban" target="_blank" class="btn-secundario" style="border-color:var(--primaria); color:var(--primaria-escura); font-weight:700;">
+              📇 Cartão Digital (Taggo)
             </a>
           </div>
         </div>
@@ -283,5 +320,10 @@
   </a>
 
   <script src="/js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>
