@@ -62,36 +62,23 @@ async function buscarCep() {
   if (cepLimpo === ultimoCepBuscado) return;
   ultimoCepBuscado = cepLimpo;
 
-  if (status) {
-    status.textContent = 'Buscando...';
-    status.className = 'cep-status';
-  }
+  if (status) { status.textContent = 'Buscando...'; status.className = 'cep-status'; }
 
   try {
     const r = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
     const j = await r.json();
 
     if (j.erro) {
-      if (status) {
-        status.textContent = 'CEP não encontrado.';
-        status.className = 'cep-status erro';
-      }
+      if (status) { status.textContent = 'CEP não encontrado.'; status.className = 'cep-status erro'; }
       ultimoCepBuscado = '';
       return;
     }
 
     if (j.logradouro) $('#endereco').value = j.logradouro;
-
-    if (status) {
-      status.textContent = '';
-      status.className = 'cep-status';
-    }
+    if (status) { status.textContent = ''; status.className = 'cep-status'; }
     $('#numero')?.focus();
   } catch {
-    if (status) {
-      status.textContent = 'Não foi possível buscar o CEP.';
-      status.className = 'cep-status erro';
-    }
+    if (status) { status.textContent = 'Não foi possível buscar o CEP.'; status.className = 'cep-status erro'; }
     ultimoCepBuscado = '';
   }
 }
@@ -99,7 +86,6 @@ async function buscarCep() {
 function configurarCep() {
   const cepInput = $('#cep');
   if (!cepInput) return;
-
   cepInput.addEventListener('input', (e) => {
     e.target.value = formatarCep(e.target.value);
     if (e.target.value.replace(/\D/g, '').length === 8) buscarCep();
@@ -129,6 +115,8 @@ async function init() {
   $('#formAvaliacao').addEventListener('submit', enviarAvaliacao);
 
   configurarCep();
+  configurarGaleriaModal();
+  carregarGaleria();
   carregarAvaliacoes();
   carregarMeusAgendamentos();
 }
@@ -405,6 +393,105 @@ async function carregarMeusAgendamentos() {
       else { const j = await r.json(); alert('❌ ' + (j.erro || 'Erro.')); }
     });
   });
+}
+
+/* ===== GALERIA ANTES & DEPOIS ===== */
+let galeriaCache = [];
+
+async function carregarGaleria() {
+  const box = $('#galeriaAntesDepois');
+  if (!box) return;
+
+  try {
+    const lista = await (await fetch('/api/galeria')).json();
+    galeriaCache = Array.isArray(lista) ? lista : [];
+
+    if (!galeriaCache.length) {
+      box.innerHTML = '<p class="aviso">Nenhuma foto de Antes & Depois cadastrada ainda. 🐶</p>';
+      return;
+    }
+
+    box.innerHTML = galeriaCache.map((item, idx) => `
+      <div class="ad-card" data-idx="${idx}">
+        <div class="ad-card-imgs">
+          <div class="ad-card-side">
+            ${item.antes ? `<img src="${item.antes}" alt="Antes ${item.pet}">` : `<span class="ad-sem-foto">Sem foto</span>`}
+            <span class="ad-label ad-label-antes">Antes</span>
+          </div>
+          <div class="ad-card-side">
+            ${item.depois ? `<img src="${item.depois}" alt="Depois ${item.pet}">` : `<span class="ad-sem-foto">Sem foto</span>`}
+            <span class="ad-label ad-label-depois">Depois</span>
+          </div>
+        </div>
+        <div class="ad-card-info">
+          <strong>🐶 ${item.pet || 'Pet'}</strong>
+          ${item.servico ? `<span>${item.servico}</span>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    box.querySelectorAll('.ad-card').forEach(card => {
+      card.addEventListener('click', () => abrirModalAD(Number(card.dataset.idx)));
+    });
+  } catch {
+    box.innerHTML = '<p class="aviso">Erro ao carregar galeria.</p>';
+  }
+}
+
+function configurarGaleriaModal() {
+  const modal = $('#adModal');
+  const slider = $('#adSlider');
+  const layerAntes = $('#adLayerAntes');
+  const btnFechar = $('#btnFecharAd');
+
+  if (!modal) return;
+
+  const atualizarSlider = () => {
+    if (!slider || !layerAntes) return;
+    layerAntes.style.clipPath = `inset(0 ${100 - Number(slider.value)}% 0 0)`;
+  };
+
+  slider?.addEventListener('input', atualizarSlider);
+
+  btnFechar?.addEventListener('click', () => modal.classList.add('hidden'));
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.add('hidden');
+  });
+}
+
+function abrirModalAD(idx) {
+  const item = galeriaCache[idx];
+  if (!item) return;
+
+  const modal = $('#adModal');
+  const imgAntes = $('#adImgAntes');
+  const imgDepois = $('#adImgDepois');
+  const titulo = $('#adModalTitulo');
+  const servico = $('#adModalServico');
+  const slider = $('#adSlider');
+  const layerAntes = $('#adLayerAntes');
+
+  if (item.antes) {
+    imgAntes.src = item.antes;
+    imgAntes.style.display = 'block';
+  } else {
+    imgAntes.style.display = 'none';
+  }
+
+  if (item.depois) {
+    imgDepois.src = item.depois;
+    imgDepois.style.display = 'block';
+  } else {
+    imgDepois.style.display = 'none';
+  }
+
+  titulo.textContent = `🐶 ${item.pet || 'Pet'}`;
+  servico.textContent = item.servico || '';
+
+  if (slider) slider.value = 50;
+  if (layerAntes) layerAntes.style.clipPath = 'inset(0 50% 0 0)';
+
+  modal.classList.remove('hidden');
 }
 
 /* ===== AVALIAÇÕES ===== */
