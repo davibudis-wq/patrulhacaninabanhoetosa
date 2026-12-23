@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Painel Administrativo — Patrulha Canina</title>
+  <link rel="manifest" href="/manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
@@ -46,7 +47,7 @@
         <span>Painel Admin</span>
       </a>
       <nav style="display:flex; align-items:center; gap:10px;">
-        <button type="button" id="btnNotif" class="btn-admin-nav" style="cursor:pointer; font-family:inherit;">🔔 Ativar avisos</button>
+        <button type="button" id="btnNotif" class="btn-admin-nav" style="cursor:pointer; font-family:inherit;">🔔 Ativar Notificações</button>
         <button type="button" id="btnLogout" class="btn-admin-nav" style="cursor:pointer; font-family:inherit;">🚪 Sair</button>
         <a href="/" class="btn-admin-nav">← Voltar ao Site</a>
       </nav>
@@ -55,12 +56,14 @@
     <main class="container wide">
       <div class="admin-tabs">
         <button type="button" class="admin-tab active" data-tab="tab-agenda">
-          📋 Agenda
-          <span id="badgePendentes" class="badge-pend" style="display:none;">0</span>
+          📋 Agenda <span id="badgePendentes" class="badge-pend" style="display:none;">0</span>
         </button>
         <button type="button" class="admin-tab" data-tab="tab-horarios">🕐 Horários, Bloqueios & Extras</button>
+        <button type="button" class="admin-tab" data-tab="tab-relatorio">📊 Relatório</button>
+        <button type="button" class="admin-tab" data-tab="tab-galeria">📸 Galeria Antes & Depois</button>
       </div>
 
+      <!-- ABA 1: AGENDA -->
       <div id="tab-agenda">
         <section class="admin-topo">
           <div>
@@ -75,22 +78,10 @@
         <div id="manualFormBox" class="card hidden">
           <h3>➕ Novo Agendamento Manual</h3>
           <form id="manualForm" class="grid2" style="margin-top:12px;">
-            <div class="form-group">
-              <label>Serviço *</label>
-              <select id="manServico" required></select>
-            </div>
-            <div class="form-group">
-              <label>Data *</label>
-              <input type="date" id="manData" required>
-            </div>
-            <div class="form-group">
-              <label>Horário *</label>
-              <input type="time" id="manHora" required>
-            </div>
-            <div class="form-group">
-              <label>Pet *</label>
-              <input type="text" id="manPet" required>
-            </div>
+            <div class="form-group"><label>Serviço *</label><select id="manServico" required></select></div>
+            <div class="form-group"><label>Data *</label><input type="date" id="manData" required></div>
+            <div class="form-group"><label>Horário *</label><input type="time" id="manHora" required></div>
+            <div class="form-group"><label>Pet *</label><input type="text" id="manPet" required></div>
             <div class="form-group">
               <label>Porte</label>
               <select id="manPorte">
@@ -100,18 +91,9 @@
                 <option value="grande">Grande</option>
               </select>
             </div>
-            <div class="form-group">
-              <label>Tutor *</label>
-              <input type="text" id="manTutor" required>
-            </div>
-            <div class="form-group">
-              <label>WhatsApp *</label>
-              <input type="tel" id="manTelefone" required>
-            </div>
-            <div class="form-group">
-              <label>Observações</label>
-              <input type="text" id="manObs">
-            </div>
+            <div class="form-group"><label>Tutor *</label><input type="text" id="manTutor" required></div>
+            <div class="form-group"><label>WhatsApp *</label><input type="tel" id="manTelefone" required></div>
+            <div class="form-group"><label>Observações</label><input type="text" id="manObs"></div>
             <div style="grid-column:1/-1; display:flex; gap:10px;">
               <button type="submit" class="btn-primario">Salvar</button>
               <button type="button" id="btnCancelarManual" class="btn-secundario">Cancelar</button>
@@ -148,6 +130,7 @@
         </div>
       </div>
 
+      <!-- ABA 2: HORÁRIOS -->
       <div id="tab-horarios" class="hidden">
         <section class="admin-topo">
           <div>
@@ -226,9 +209,105 @@
           <div id="listExtras"><p class="aviso">Nenhum.</p></div>
         </div>
       </div>
+
+      <!-- ABA 3: RELATÓRIO DE FATURAMENTO -->
+      <div id="tab-relatorio" class="hidden">
+        <section class="admin-topo">
+          <div>
+            <h1>📊 Relatório de Faturamento</h1>
+            <p class="admin-sub">Resumo de agendamentos e faturamento por período.</p>
+          </div>
+          <button type="button" id="btnAtualizarRelatorio" class="btn-secundario">🔄 Atualizar</button>
+        </section>
+
+        <div class="card filtros">
+          <div class="form-group" style="margin-bottom:0; flex:1; min-width:180px;">
+            <label for="relMes">Mês</label>
+            <input type="month" id="relMes">
+          </div>
+          <div class="form-group" style="margin-bottom:0; flex:1; min-width:150px;">
+            <label for="relInicio">De</label>
+            <input type="date" id="relInicio">
+          </div>
+          <div class="form-group" style="margin-bottom:0; flex:1; min-width:150px;">
+            <label for="relFim">Até</label>
+            <input type="date" id="relFim">
+          </div>
+          <div style="display:flex; gap:8px; align-items:flex-end; padding-bottom:2px;">
+            <button type="button" id="btnFiltrarRelatorio" class="btn-primario" style="width:auto; padding:12px 18px;">Filtrar</button>
+          </div>
+        </div>
+
+        <div id="relResumo" class="rel-resumo"></div>
+
+        <div class="grid2">
+          <div class="card">
+            <h3>💼 Por serviço</h3>
+            <div id="relPorServico" class="rel-lista"><p class="aviso">Sem dados.</p></div>
+          </div>
+          <div class="card">
+            <h3>📅 Por dia</h3>
+            <div id="relPorDia" class="rel-lista"><p class="aviso">Sem dados.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 4: GALERIA ANTES & DEPOIS -->
+      <div id="tab-galeria" class="hidden">
+        <section class="admin-topo">
+          <div>
+            <h1>📸 Galeria Antes & Depois</h1>
+            <p class="admin-sub">Adicione fotos pelo celular ou PC. Elas são compactadas e salvas automaticamente.</p>
+          </div>
+        </section>
+
+        <div class="card">
+          <h3>➕ Adicionar novo Antes & Depois</h3>
+          <form id="galeriaForm" class="grid2" style="margin-top:12px;">
+            <div class="form-group">
+              <label>Nome do pet *</label>
+              <input type="text" id="galPet" placeholder="Ex: Thor" required>
+            </div>
+            <div class="form-group">
+              <label>Serviço (opcional)</label>
+              <input type="text" id="galServico" placeholder="Ex: Banho + Tosa">
+            </div>
+
+            <div class="form-group">
+              <label>Foto ANTES *</label>
+              <input type="file" id="galAntes" accept="image/*">
+              <div id="previewAntes" class="gal-preview"></div>
+            </div>
+
+            <div class="form-group">
+              <label>Foto DEPOIS *</label>
+              <input type="file" id="galDepois" accept="image/*">
+              <div id="previewDepois" class="gal-preview"></div>
+            </div>
+
+            <div style="grid-column:1/-1; display:flex; gap:10px; align-items:center;">
+              <button type="submit" class="btn-primario" style="width:auto; padding:14px 24px;" id="btnSalvarGaleria">💾 Salvar Antes & Depois</button>
+              <small id="galStatus" style="color:var(--muted); font-size:.8rem;"></small>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>📷 Fotos cadastradas</h3>
+          <div id="galeriaAdminLista" class="galeria-admin-grid">
+            <p class="aviso">Carregando...</p>
+          </div>
+        </div>
+      </div>
+
     </main>
   </div>
 
   <script src="/js/admin.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>
