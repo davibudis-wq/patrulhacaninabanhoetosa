@@ -15,14 +15,11 @@ async function apiFetch(url, options = {}) {
     ...(opts.headers || {}),
     Authorization: 'Bearer ' + token
   };
-
   const resp = await fetch(url, opts);
-
   if (resp.status === 401) {
     sair(false);
     throw new Error('Sessão expirada. Faça login novamente.');
   }
-
   return resp;
 }
 
@@ -44,10 +41,8 @@ function mostrarApp() {
 function sair(mostrarMsg = true) {
   token = '';
   sessionStorage.removeItem(TOKEN_KEY);
-
   $('#adminApp').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
-
   if (mostrarMsg) {
     $('#loginMsg').innerHTML = '';
     $('#loginMsg').className = 'status-msg';
@@ -58,7 +53,6 @@ function sair(mostrarMsg = true) {
 /* ===== LOGIN ===== */
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-
   const msg = $('#loginMsg');
   msg.innerHTML = '';
   msg.className = 'status-msg';
@@ -95,13 +89,34 @@ $('#btnLogout').addEventListener('click', () => {
   if (confirm('Deseja sair do painel admin?')) sair();
 });
 
-/* ===== NOTIFICAÇÕES DE NOVO AGENDAMENTO ===== */
-$('#btnNotif')?.addEventListener('click', async () => {
-  if (!('Notification' in window)) return alert('Seu navegador não suporta notificações.');
-  if (Notification.permission === 'granted') return alert('Já ativado! ✅');
-  const p = await Notification.requestPermission();
-  alert(p === 'granted' ? '✅ Avisos ativados!' : '❌ Permissão negada.');
-});
+/* ===== NOTIFICAÇÕES PUSH / ALERTAS ===== */
+async function configurarNotificacoes() {
+  if (!('Notification' in window)) {
+    alert('Seu navegador não suporta notificações.');
+    return;
+  }
+
+  try {
+    const p = await Notification.requestPermission();
+    if (p === 'granted') {
+      localStorage.setItem('petbanho_notif', '1');
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        reg.showNotification('🐾 Notificações ativadas!', {
+          body: 'Você será avisada quando entrar um novo agendamento.',
+          icon: '/imgs/logo.png'
+        });
+      }
+      alert('✅ Notificações ativadas com sucesso!');
+    } else {
+      alert('❌ Permissão negada. Ative nas configurações do navegador.');
+    }
+  } catch {
+    alert('Não foi possível ativar as notificações.');
+  }
+}
+
+$('#btnNotif')?.addEventListener('click', configurarNotificacoes);
 
 function beep() {
   try {
@@ -121,6 +136,7 @@ function beep() {
 
 async function checarNovos() {
   if (!token) return;
+
   try {
     const r = await apiFetch('/api/agendamentos?status=pendente');
     const lista = await r.json();
@@ -129,14 +145,30 @@ async function checarNovos() {
     if (ultimoCountPendentes !== -1 && count > ultimoCountPendentes) {
       const novos = count - ultimoCountPendentes;
       beep();
+
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('🐾 Novo agendamento!', {
-          body: `${novos} pet(s) aguardando confirmação.`
-        });
+        try {
+          const reg = await navigator.serviceWorker?.ready;
+          if (reg) {
+            reg.showNotification('🐾 Novo agendamento!', {
+              body: `${novos} pet(s) aguardando confirmação.`,
+              icon: '/imgs/logo.png',
+              badge: '/imgs/logo.png'
+            });
+          } else {
+            new Notification('🐾 Novo agendamento!', {
+              body: `${novos} pet(s) aguardando confirmação.`
+            });
+          }
+        } catch {
+          new Notification('🐾 Novo agendamento!', {
+            body: `${novos} pet(s) aguardando confirmação.`
+          });
+        }
       }
     }
-    ultimoCountPendentes = count;
 
+    ultimoCountPendentes = count;
     const badge = $('#badgePendentes');
     if (badge) {
       badge.textContent = count;
@@ -145,15 +177,11 @@ async function checarNovos() {
   } catch {}
 }
 
-setInterval(checarNovos, 30000);
+setInterval(checarNovos, 25000);
 
-/* ===== VERIFICAR TOKEN AO ABRIR ===== */
+/* ===== VERIFICAR TOKEN ===== */
 (async function verificarLogin() {
-  if (!token) {
-    sair(false);
-    return;
-  }
-
+  if (!token) { sair(false); return; }
   try {
     const r = await fetch('/api/auth/verificar', {
       headers: { Authorization: 'Bearer ' + token }
@@ -189,8 +217,13 @@ async function iniciarPainel() {
 
   if ($('#filtro-data')) $('#filtro-data').value = hoje;
 
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  if ($('#relMes')) $('#relMes').value = mesAtual;
+
   carregar();
   carregarConfigAgenda();
+  carregarRelatorio();
+  carregarGaleriaAdmin();
   checarNovos();
 }
 
@@ -250,7 +283,6 @@ async function carregarServicos() {
   } catch {
     servicosCache = [];
   }
-
   const options = servicosCache.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
   if ($('#manServico')) $('#manServico').innerHTML = options;
   if ($('#prevServico')) $('#prevServico').innerHTML = options;
@@ -264,10 +296,14 @@ function configurarEventos() {
       btn.classList.add('active');
 
       const target = btn.dataset.tab;
-      $('#tab-agenda').classList.toggle('hidden', target !== 'tab-agenda');
-      $('#tab-horarios').classList.toggle('hidden', target !== 'tab-horarios');
+      ['tab-agenda', 'tab-horarios', 'tab-relatorio', 'tab-galeria'].forEach(id => {
+        const el = $('#' + id);
+        if (el) el.classList.toggle('hidden', id !== target);
+      });
 
       if (target === 'tab-horarios') carregarConfigAgenda();
+      if (target === 'tab-relatorio') carregarRelatorio();
+      if (target === 'tab-galeria') carregarGaleriaAdmin();
     });
   });
 
@@ -275,28 +311,12 @@ function configurarEventos() {
   $('#filtro-data')?.addEventListener('change', carregar);
   $('#filtro-status')?.addEventListener('change', carregar);
 
-  $('#btn-hoje')?.addEventListener('click', () => {
-    $('#filtro-data').value = hojeISO();
-    carregar();
-  });
+  $('#btn-hoje')?.addEventListener('click', () => { $('#filtro-data').value = hojeISO(); carregar(); });
+  $('#btn-amanha')?.addEventListener('click', () => { $('#filtro-data').value = amanhaISO(); carregar(); });
+  $('#btn-todos')?.addEventListener('click', () => { $('#filtro-data').value = ''; carregar(); });
 
-  $('#btn-amanha')?.addEventListener('click', () => {
-    $('#filtro-data').value = amanhaISO();
-    carregar();
-  });
-
-  $('#btn-todos')?.addEventListener('click', () => {
-    $('#filtro-data').value = '';
-    carregar();
-  });
-
-  $('#btnToggleManual')?.addEventListener('click', () => {
-    $('#manualFormBox').classList.toggle('hidden');
-  });
-
-  $('#btnCancelarManual')?.addEventListener('click', () => {
-    $('#manualFormBox').classList.add('hidden');
-  });
+  $('#btnToggleManual')?.addEventListener('click', () => $('#manualFormBox').classList.toggle('hidden'));
+  $('#btnCancelarManual')?.addEventListener('click', () => $('#manualFormBox').classList.add('hidden'));
 
   $('#manualForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -324,7 +344,6 @@ function configurarEventos() {
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.erro || 'Erro ao salvar.');
-
       alert('✅ Agendamento manual criado!');
       e.target.reset();
       $('#manualFormBox').classList.add('hidden');
@@ -335,10 +354,7 @@ function configurarEventos() {
   });
 
   $('#btnSalvarCfg')?.addEventListener('click', async () => {
-    const dias = [...$$('.dia-check')]
-      .filter(c => c.checked)
-      .map(c => Number(c.value));
-
+    const dias = [...$$('.dia-check')].filter(c => c.checked).map(c => Number(c.value));
     const payload = {
       horarioFuncionamento: {
         inicio: $('#cfgInicio').value || '09:00',
@@ -347,20 +363,12 @@ function configurarEventos() {
       },
       diasFuncionamento: dias
     };
-
     const r = await apiFetch('/api/agenda/config', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-
-    if (r.ok) {
-      alert('✅ Horário padrão atualizado!');
-      carregarConfigAgenda();
-      atualizarPreview();
-    } else {
-      alert('❌ Erro ao salvar.');
-    }
+    if (r.ok) { alert('✅ Salvo!'); carregarConfigAgenda(); atualizarPreview(); }
+    else alert('❌ Erro.');
   });
 
   $('#btnAddBloq')?.addEventListener('click', async () => {
@@ -368,48 +376,32 @@ function configurarEventos() {
     const diaTodo = $('#bloqDiaTodo').checked;
     const hora = $('#bloqHora').value;
     const motivo = $('#bloqMotivo').value.trim();
-
     if (!data) return alert('Escolha a data.');
-    if (!diaTodo && !hora) return alert('Escolha a hora ou marque "dia todo".');
-
+    if (!diaTodo && !hora) return alert('Escolha a hora ou marque dia todo.');
     const r = await apiFetch('/api/agenda/bloqueios', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ data, hora: diaTodo ? 'DIA_TODO' : hora, motivo, diaTodo })
     });
-
     if (r.ok) {
-      alert('🚫 Bloqueio adicionado!');
-      $('#bloqHora').value = '';
-      $('#bloqMotivo').value = '';
-      $('#bloqDiaTodo').checked = false;
-      carregarConfigAgenda();
-      atualizarPreview();
-    } else {
-      alert('❌ Erro ao bloquear.');
-    }
+      alert('🚫 Bloqueado!');
+      $('#bloqHora').value = ''; $('#bloqMotivo').value = ''; $('#bloqDiaTodo').checked = false;
+      carregarConfigAgenda(); atualizarPreview();
+    } else alert('❌ Erro.');
   });
 
   $('#btnAddExtra')?.addEventListener('click', async () => {
     const data = $('#extraData').value;
     const hora = $('#extraHora').value;
-
-    if (!data || !hora) return alert('Preencha data e horário.');
-
+    if (!data || !hora) return alert('Preencha data e hora.');
     const r = await apiFetch('/api/agenda/extras', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ data, hora })
     });
-
     if (r.ok) {
-      alert('⭐ Horário extra adicionado!');
+      alert('⭐ Extra adicionado!');
       $('#extraHora').value = '';
-      carregarConfigAgenda();
-      atualizarPreview();
-    } else {
-      alert('❌ Erro ao adicionar extra.');
-    }
+      carregarConfigAgenda(); atualizarPreview();
+    } else alert('❌ Erro.');
   });
 
   $('#btnPreview')?.addEventListener('click', atualizarPreview);
@@ -419,38 +411,128 @@ function configurarEventos() {
   $('#previewSlots')?.addEventListener('click', async (e) => {
     const btn = e.target.closest('.slot-prev');
     if (!btn) return;
-
-    if (btn.dataset.conflito === '1') {
-      return alert('Este horário já possui um pet agendado.');
-    }
-
+    if (btn.dataset.conflito === '1') return alert('Este horário já possui um pet.');
     const data = $('#prevData').value;
     const hora = btn.dataset.prevHora;
     const bloqueado = btn.dataset.bloqueado === '1';
 
     if (bloqueado) {
       const cfgRes = await (await apiFetch('/api/agenda/config')).json();
-      const bl = (cfgRes.config.bloqueios || []).find(
-        b => b.data === data && (b.hora === hora || b.diaTodo || b.hora === 'DIA_TODO')
-      );
-      if (!bl) return alert('Bloqueio de dia todo. Remova na lista de bloqueios.');
-      if (!confirm(`Desbloquear ${fmtData(data)} às ${hora}?`)) return;
+      const bl = (cfgRes.config.bloqueios || []).find(b => b.data === data && (b.hora === hora || b.diaTodo || b.hora === 'DIA_TODO'));
+      if (!bl) return alert('Bloqueio de dia todo. Remova na lista.');
+      if (!confirm(`Desbloquear?`)) return;
       await apiFetch('/api/agenda/bloqueios/' + encodeURIComponent(bl.id), { method: 'DELETE' });
     } else {
-      const motivo = prompt('Motivo do bloqueio (opcional):', 'Bloqueado pela loja');
+      const motivo = prompt('Motivo:', 'Bloqueado pela loja');
       if (motivo === null) return;
       await apiFetch('/api/agenda/bloqueios', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data, hora, motivo })
       });
     }
+    carregarConfigAgenda(); atualizarPreview();
+  });
 
-    carregarConfigAgenda();
-    atualizarPreview();
+  /* RELATÓRIO */
+  $('#btnFiltrarRelatorio')?.addEventListener('click', carregarRelatorio);
+  $('#btnAtualizarRelatorio')?.addEventListener('click', carregarRelatorio);
+
+  /* GALERIA */
+  $('#galAntes')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    $('#galStatus').textContent = 'Processando foto ANTES...';
+    try {
+      const dataUrl = await comprimirImagem(file);
+      $('#previewAntes').innerHTML = `<img src="${dataUrl}" alt="Antes">`;
+      $('#previewAntes').dataset.dataUrl = dataUrl;
+      $('#galStatus').textContent = '';
+    } catch {
+      $('#galStatus').textContent = 'Erro ao processar foto ANTES.';
+    }
+  });
+
+  $('#galDepois')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    $('#galStatus').textContent = 'Processando foto DEPOIS...';
+    try {
+      const dataUrl = await comprimirImagem(file);
+      $('#previewDepois').innerHTML = `<img src="${dataUrl}" alt="Depois">`;
+      $('#previewDepois').dataset.dataUrl = dataUrl;
+      $('#galStatus').textContent = '';
+    } catch {
+      $('#galStatus').textContent = 'Erro ao processar foto DEPOIS.';
+    }
+  });
+
+  $('#galeriaForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const pet = $('#galPet').value.trim();
+    const servico = $('#galServico').value.trim();
+    const antes = $('#previewAntes')?.dataset.dataUrl || '';
+    const depois = $('#previewDepois')?.dataset.dataUrl || '';
+
+    if (!pet) return alert('Informe o nome do pet.');
+    if (!antes && !depois) return alert('Envie ao menos uma foto (Antes ou Depois).');
+
+    const btn = $('#btnSalvarGaleria');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    try {
+      const r = await apiFetch('/api/galeria', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pet, servico, antes, depois })
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.erro || 'Erro ao salvar.');
+
+      alert('✅ Fotos salvas com sucesso!');
+      e.target.reset();
+      $('#previewAntes').innerHTML = '';
+      $('#previewDepois').innerHTML = '';
+      $('#previewAntes').dataset.dataUrl = '';
+      $('#previewDepois').dataset.dataUrl = '';
+      carregarGaleriaAdmin();
+    } catch (err) {
+      alert('❌ ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '💾 Salvar Antes & Depois';
+    }
   });
 
   document.addEventListener('click', handleCardClick);
+}
+
+/* ===== COMPRIMIR IMAGEM NO NAVEGADOR (funciona celular e PC) ===== */
+function comprimirImagem(file, maxWidth = 800, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 /* ===== CLIQUES NOS CARDS / LISTAS ===== */
@@ -500,7 +582,7 @@ Qualquer coisa é só responder! 🐶`;
       return;
     }
 
-    if (acao === 'cancelado' && !confirm('Cancelar APENAS o agendamento deste pet?')) return;
+    if (acao === 'cancelado' && !confirm('Cancelar APENAS este pet?')) return;
 
     const r = await apiFetch('/api/agendamentos/' + encodeURIComponent(id), {
       method: 'PATCH',
@@ -508,12 +590,9 @@ Qualquer coisa é só responder! 🐶`;
       body: JSON.stringify({ status: acao })
     });
 
-    /* ✓ CONFIRMAR */
     if (r.ok && acao === 'confirmado' && ag) {
       const linkCanc = `${location.origin}/cancelar.html?id=${ag.id}`;
-      const precoTexto = isNaN(Number(ag.preco))
-        ? ag.preco
-        : `${brl(ag.preco)} (a partir de)`;
+      const precoTexto = isNaN(Number(ag.preco)) ? ag.preco : `${brl(ag.preco)} (a partir de)`;
       const enderecoTexto = enderecoDoAgendamento(ag);
 
       const texto =
@@ -535,7 +614,6 @@ Qualquer dúvida é só responder!`;
       if (link) window.open(link, '_blank');
     }
 
-    /* ✅ FINALIZADO */
     if (r.ok && acao === 'concluido' && ag) {
       const precoTexto = isNaN(Number(ag.preco)) ? ag.preco : brl(ag.preco);
       const texto =
@@ -558,23 +636,23 @@ Já pode vir buscar! Estamos te esperando. 🐶💚`;
 
   const b1 = e.target.closest('[data-remove-bloq]');
   if (b1) {
-    if (!confirm('Remover este bloqueio?')) return;
-    await apiFetch('/api/agenda/bloqueios/' + encodeURIComponent(b1.dataset.removeBloq), {
-      method: 'DELETE'
-    });
-    carregarConfigAgenda();
-    atualizarPreview();
-    return;
+    if (!confirm('Remover bloqueio?')) return;
+    await apiFetch('/api/agenda/bloqueios/' + encodeURIComponent(b1.dataset.removeBloq), { method: 'DELETE' });
+    carregarConfigAgenda(); atualizarPreview(); return;
   }
 
   const b2 = e.target.closest('[data-remove-extra]');
   if (b2) {
-    if (!confirm('Remover este horário extra?')) return;
-    await apiFetch('/api/agenda/extras/' + encodeURIComponent(b2.dataset.removeExtra), {
-      method: 'DELETE'
-    });
-    carregarConfigAgenda();
-    atualizarPreview();
+    if (!confirm('Remover extra?')) return;
+    await apiFetch('/api/agenda/extras/' + encodeURIComponent(b2.dataset.removeExtra), { method: 'DELETE' });
+    carregarConfigAgenda(); atualizarPreview(); return;
+  }
+
+  const b3 = e.target.closest('[data-del-galeria]');
+  if (b3) {
+    if (!confirm('Excluir esta foto da galeria?')) return;
+    await apiFetch('/api/galeria/' + encodeURIComponent(b3.dataset.delGaleria), { method: 'DELETE' });
+    carregarGaleriaAdmin();
   }
 }
 
@@ -587,7 +665,7 @@ async function carregar() {
   if (status) qs.set('status', status);
 
   const container = $('#agendaContainer');
-  container.innerHTML = '<div class="card"><p class="aviso">Carregando agenda...</p></div>';
+  container.innerHTML = '<div class="card"><p class="aviso">Carregando...</p></div>';
 
   try {
     const lista = await (await apiFetch('/api/agendamentos?' + qs)).json();
@@ -595,7 +673,7 @@ async function carregar() {
     renderAgenda(lista, data);
     atualizarAvisoAmanha();
   } catch {
-    container.innerHTML = '<div class="card"><p class="aviso">Erro ao carregar agendamentos.</p></div>';
+    container.innerHTML = '<div class="card"><p class="aviso">Erro ao carregar.</p></div>';
   }
 }
 
@@ -606,11 +684,7 @@ async function atualizarAvisoAmanha() {
     const ativos = (lista || []).filter(a => a.status !== 'cancelado');
     const box = $('#avisoAmanha');
     if (!box) return;
-
-    if (!ativos.length) {
-      box.classList.add('hidden');
-      return;
-    }
+    if (!ativos.length) { box.classList.add('hidden'); return; }
 
     box.classList.remove('hidden');
     box.innerHTML = `🔔 <strong>${ativos.length} pet(s)</strong> agendado(s) para amanhã (${fmtData(amanhaISO())}) — <a href="#" id="btnVerAmanha" style="color:inherit; font-weight:800;">clique para ver</a>`;
@@ -629,7 +703,7 @@ function renderAgenda(lista, dataFiltrada) {
   if (!Array.isArray(lista) || !lista.length) {
     const msg = dataFiltrada
       ? `Nenhum pet marcado para <strong>${fmtData(dataFiltrada)}</strong>.`
-      : 'Nenhum agendamento encontrado para esse filtro.';
+      : 'Nenhum agendamento encontrado.';
     container.innerHTML = `<div class="card"><p class="aviso">${msg}</p></div>`;
     $('#resumo').innerHTML = '';
     return;
@@ -637,7 +711,6 @@ function renderAgenda(lista, dataFiltrada) {
 
   const ativos = lista.filter(a => a.status !== 'cancelado');
   const total = ativos.reduce((s, a) => s + (Number(a.preco) || 0), 0);
-
   $('#resumo').innerHTML = `
     <div class="resumo-item"><span>${ativos.length}</span> agendamentos ativos</div>
     <div class="resumo-item"><span>${brl(total)}</span> total estimado</div>
@@ -665,7 +738,6 @@ function renderAgenda(lista, dataFiltrada) {
           <h2>${ehAmanha ? '🔔 ' : '📅 '}${fmtData(dia)}${ehAmanha ? ' (amanhã)' : ''}</h2>
           <span>${horarios.length} horário(s)</span>
         </div>
-
         <div class="agenda-horarios">
           ${horarios.map(hora => {
             const pets = porData[dia][hora];
@@ -689,10 +761,7 @@ function renderAgenda(lista, dataFiltrada) {
 
 function renderPetCard(a, ehAmanha) {
   const telLimpo = String(a.telefone || '').replace(/\D/g, '');
-  const waLink = telLimpo
-    ? `https://wa.me/${telLimpo.startsWith('55') ? telLimpo : '55' + telLimpo}`
-    : '#';
-
+  const waLink = telLimpo ? `https://wa.me/${telLimpo.startsWith('55') ? telLimpo : '55' + telLimpo}` : '#';
   const linkCanc = `${location.origin}/cancelar.html?id=${a.id}`;
   const statusLabel = a.status === 'concluido' ? 'finalizado' : a.status;
   const enderecoTexto = enderecoDoAgendamento(a);
@@ -756,89 +825,135 @@ async function carregarConfigAgenda() {
 }
 
 function renderBloqueios(lista) {
-  const box = $('#listBloqueios');
-  if (!box) return;
-
-  if (!lista.length) {
-    box.innerHTML = '<p class="aviso">Nenhum bloqueio ativo.</p>';
-    return;
-  }
-
+  const box = $('#listBloqueios'); if (!box) return;
+  if (!lista.length) { box.innerHTML = '<p class="aviso">Nenhum bloqueio.</p>'; return; }
   box.innerHTML = lista.map(b => `
     <div class="item-config">
-      <div>
-        <strong>📅 ${fmtData(b.data)}</strong>
-        — ${b.diaTodo || b.hora === 'DIA_TODO' ? 'Dia inteiro' : b.hora}
-        ${b.motivo ? `<span class="muted">(${b.motivo})</span>` : ''}
-      </div>
+      <div><strong>📅 ${fmtData(b.data)}</strong> — ${b.diaTodo || b.hora === 'DIA_TODO' ? 'Dia inteiro' : b.hora}${b.motivo ? ` <span class="muted">(${b.motivo})</span>` : ''}</div>
       <button type="button" class="btn-remove" data-remove-bloq="${b.id}">Remover</button>
     </div>
   `).join('');
 }
 
 function renderExtras(lista) {
-  const box = $('#listExtras');
-  if (!box) return;
-
-  if (!lista.length) {
-    box.innerHTML = '<p class="aviso">Nenhum horário extra ativo.</p>';
-    return;
-  }
-
+  const box = $('#listExtras'); if (!box) return;
+  if (!lista.length) { box.innerHTML = '<p class="aviso">Nenhum extra.</p>'; return; }
   box.innerHTML = lista.map(e => `
     <div class="item-config">
-      <div>
-        <strong>📅 ${fmtData(e.data)}</strong> — ⭐ ${e.hora}
-      </div>
+      <div><strong>📅 ${fmtData(e.data)}</strong> — ⭐ ${e.hora}</div>
       <button type="button" class="btn-remove" data-remove-extra="${e.id}">Remover</button>
     </div>
   `).join('');
 }
 
-/* ===== PRÉVIA DO DIA ===== */
 async function atualizarPreview() {
   const data = $('#prevData')?.value;
   const servicoId = $('#prevServico')?.value;
-  const box = $('#previewSlots');
-  if (!box) return;
-
-  if (!data || !servicoId) {
-    box.innerHTML = '<p class="aviso">Escolha uma data e um serviço.</p>';
-    return;
-  }
-
-  box.innerHTML = '<p class="aviso">Carregando horários...</p>';
-
+  const box = $('#previewSlots'); if (!box) return;
+  if (!data || !servicoId) { box.innerHTML = '<p class="aviso">Escolha data e serviço.</p>'; return; }
+  box.innerHTML = '<p class="aviso">Carregando...</p>';
   try {
     const r = await fetch(`/api/agendamentos/horarios?data=${data}&servicoIds=${servicoId}`);
     const j = await r.json();
+    if (j.fechado || !j.slots?.length) { box.innerHTML = '<p class="aviso">Sem horários.</p>'; return; }
+    box.innerHTML = j.slots.map(s => {
+      let cls = '', label = `✅ ${s.hora}`;
+      if (s.bloqueado) { cls = 'slot-bloq'; label = `🚫 ${s.hora}`; }
+      else if (s.conflito) { cls = 'slot-ocup'; label = `🐶 ${s.hora}`; }
+      else if (s.extra) { label = `⭐ ${s.hora}`; }
+      return `<button type="button" class="slot-prev ${cls}" data-prev-hora="${s.hora}" data-bloqueado="${s.bloqueado ? '1' : '0'}" data-conflito="${s.conflito ? '1' : '0'}">${label}</button>`;
+    }).join('');
+  } catch { box.innerHTML = '<p class="aviso">Erro.</p>'; }
+}
 
-    if (j.fechado || !j.slots?.length) {
-      box.innerHTML = '<p class="aviso">Dia fechado / sem horários padrão. Você pode adicionar um horário extra acima.</p>';
+/* ===== RELATÓRIO ===== */
+async function carregarRelatorio() {
+  const mes = $('#relMes')?.value;
+  const inicio = $('#relInicio')?.value;
+  const fim = $('#relFim')?.value;
+
+  const qs = new URLSearchParams();
+  if (inicio || fim) {
+    if (inicio) qs.set('inicio', inicio);
+    if (fim) qs.set('fim', fim);
+  } else if (mes) {
+    qs.set('mes', mes);
+  }
+
+  const boxResumo = $('#relResumo');
+  const boxServ = $('#relPorServico');
+  const boxDia = $('#relPorDia');
+  if (!boxResumo) return;
+
+  boxResumo.innerHTML = '<div class="resumo-item">Carregando relatório...</div>';
+
+  try {
+    const r = await apiFetch('/api/relatorio?' + qs);
+    const j = await r.json();
+    const t = j.totais || {};
+
+    boxResumo.innerHTML = `
+      <div class="resumo-item"><span>${t.agendamentos || 0}</span> agendamentos no período</div>
+      <div class="resumo-item"><span>${brl(t.faturamentoAtivos || 0)}</span> faturamento (ativos)</div>
+      <div class="resumo-item"><span>${brl(t.faturamentoConcluidos || 0)}</span> concluídos</div>
+      <div class="resumo-item"><span>${brl(t.ticketMedio || 0)}</span> ticket médio</div>
+      <div class="resumo-item"><span>${t.pendentes || 0}</span> pendentes</div>
+      <div class="resumo-item"><span>${t.cancelados || 0}</span> cancelados</div>
+    `;
+
+    const servs = j.porServico || [];
+    boxServ.innerHTML = servs.length
+      ? servs.map(s => `
+          <div class="rel-item">
+            <span>${s.servico}</span>
+            <strong>${s.qtd}x — ${brl(s.total)}</strong>
+          </div>
+        `).join('')
+      : '<p class="aviso">Sem dados para o período.</p>';
+
+    const dias = j.porDia || [];
+    boxDia.innerHTML = dias.length
+      ? dias.map(d => `
+          <div class="rel-item">
+            <span>📅 ${fmtData(d.data)}</span>
+            <strong>${d.qtd} pet(s) — ${brl(d.total)}</strong>
+          </div>
+        `).join('')
+      : '<p class="aviso">Sem dados para o período.</p>';
+  } catch {
+    boxResumo.innerHTML = '<div class="resumo-item">Erro ao carregar relatório.</div>';
+  }
+}
+
+/* ===== GALERIA ADMIN ===== */
+async function carregarGaleriaAdmin() {
+  const box = $('#galeriaAdminLista');
+  if (!box) return;
+
+  box.innerHTML = '<p class="aviso">Carregando...</p>';
+
+  try {
+    const lista = await (await fetch('/api/galeria')).json();
+
+    if (!lista.length) {
+      box.innerHTML = '<p class="aviso">Nenhuma foto cadastrada ainda.</p>';
       return;
     }
 
-    box.innerHTML = j.slots.map(s => {
-      let cls = '';
-      let label = `✅ ${s.hora}`;
-      let title = 'Livre — clique para bloquear';
-
-      if (s.bloqueado) {
-        cls = 'slot-bloq';
-        label = `🚫 ${s.hora}`;
-        title = `Bloqueado: ${s.motivo || ''} — clique para desbloquear`;
-      } else if (s.conflito) {
-        cls = 'slot-ocup';
-        label = `🐶 ${s.hora}`;
-        title = 'Já possui agendamento';
-      } else if (s.extra) {
-        label = `⭐ ${s.hora}`;
-        title = 'Horário extra — clique para bloquear';
-      }
-
-      return `<button type="button" class="slot-prev ${cls}" data-prev-hora="${s.hora}" data-bloqueado="${s.bloqueado ? '1' : '0'}" data-conflito="${s.conflito ? '1' : '0'}" title="${title}">${label}</button>`;
-    }).join('');
+    box.innerHTML = lista.map(item => `
+      <div class="gal-admin-item">
+        <div class="gal-admin-imgs">
+          ${item.antes ? `<img src="${item.antes}" alt="Antes">` : '<span class="ad-sem-foto">Sem antes</span>'}
+          ${item.depois ? `<img src="${item.depois}" alt="Depois">` : '<span class="ad-sem-foto">Sem depois</span>'}
+        </div>
+        <div class="gal-admin-info">
+          <strong>🐶 ${item.pet || 'Pet'}</strong>
+          ${item.servico ? `<span>${item.servico}</span>` : ''}
+        </div>
+        <button type="button" class="btn-remove" data-del-galeria="${item.id}">🗑 Excluir</button>
+      </div>
+    `).join('');
   } catch {
-    box.innerHTML = '<p class="aviso">Erro ao carregar prévia.</p>';
+    box.innerHTML = '<p class="aviso">Erro ao carregar galeria.</p>';
   }
 }
